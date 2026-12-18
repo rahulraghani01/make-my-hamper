@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Track Your Order | Make My Hamper{% endblock %}
+{% block meta_description %}Track your Make My Hamper order with your order number and the email or mobile number you ordered with - no account needed.{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="Track Your Order" head_subtitle="No account needed - just your order number and the email or mobile number you ordered with." %}
+
+    <div class="container">
+        <div class="mmh-track">
+            <section class="mmh-track-card">
+                <div class="mmh-track-icon"><i class="far fa-truck-fast"></i></div>
+                <h2>Find your order</h2>
+                <p>Your order number starts with <strong>MMH</strong> and is in your order confirmation email.</p>
+
+                {% if error %}<div class="mmh-warning mb-3" role="alert"><i class="far fa-circle-exclamation"></i> {{ error }}</div>{% endif %}
+
+                <form method="post" action="/track-order" class="mmh-form" data-loading novalidate>
+                    {% csrf_token %}
+                    <div class="mmh-field">
+                        <label for="t-order">Order number</label>
+                        <input type="text" id="t-order" name="order_number" class="form-control" value="{{ form.order_number }}" maxlength="40" placeholder="e.g. MMH261216A1B2C3" autocomplete="off" autocapitalize="characters" spellcheck="false" required{% if not form.order_number %} autofocus{% endif %}>
+                    </div>
+                    <div class="mmh-field">
+                        <label for="t-contact">Email or mobile number</label>
+                        <input type="text" id="t-contact" name="contact" class="form-control" value="{{ form.contact }}" maxlength="254" placeholder="The one you used at checkout" autocomplete="email" required{% if form.order_number %} autofocus{% endif %}>
+                    </div>
+                    <button type="submit" class="mmh-btn mmh-btn-block"><i class="far fa-magnifying-glass"></i> Track Order</button>
+                </form>
+
+                <div class="mmh-track-foot">
+                    {% if current_user %}
+                    <a href="/orders" class="mmh-link"><i class="far fa-box"></i> See all orders in your account</a>
+                    {% else %}
+                    <span>Have an account? <a href="/login?next=/orders" class="mmh-link">Sign in</a> to see all your orders.</span>
+                    {% endif %}
+                    <span>Can't find your order number? <a href="/contact?subject=Help tracking my order" class="mmh-link">Contact us</a></span>
+                </div>
+            </section>
+
+            <aside class="mmh-track-side">
+                {% if recent_orders %}
+                <h3>Orders on this device</h3>
+                <ul class="mmh-track-list">
+                    {% for order in recent_orders %}
+                    <li>
+                        <a href="/orders/{{ order.order_number }}">
+                            <div>
+                                <strong>{{ order.order_number }}</strong>
+                                <small>{{ order.created_at|date:"d M Y" }} &middot; {{ order.item_count|default:0 }} item{{ order.item_count|default:0|pluralize }} &middot; &#8377;{{ order.grand_total|floatformat:"0g" }}</small>
+                            </div>
+                            <span class="mmh-status {{ order.status }}">{{ order.get_status_display }}</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <h3>How tracking works</h3>
+                {% endif %}
+                <ol class="mmh-track-steps">
+                    <li><i class="far fa-receipt"></i><div><strong>Order placed</strong><span>You get a confirmation email with your order number.</span></div></li>
+                    <li><i class="far fa-gift"></i><div><strong>Confirmed &amp; packed</strong><span>We hand-wrap your hamper and get it ready to send.</span></div></li>
+                    <li><i class="far fa-truck"></i><div><strong>Shipped</strong><span>We email you as soon as it's on its way.</span></div></li>
+                    <li><i class="far fa-house-heart"></i><div><strong>Delivered</strong><span>Your hamper reaches its happy recipient.</span></div></li>
+                </ol>
+            </aside>
+        </div>
+    </div>
+</main>
+{% endblock %}

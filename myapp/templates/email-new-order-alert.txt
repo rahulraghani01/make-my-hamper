@@ -1,0 +1,18 @@
+{% autoescape off %}New order received.
+
+Order:    {{ order.order_number }}
+Customer: {{ order.customer_name }}{% if order.is_guest %} (guest checkout){% endif %} | {{ order.customer_email }} | {{ order.customer_phone }}
+Payment:  {{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})
+Total:    Rs. {{ order.grand_total|floatformat:"2g" }}
+
+Items:
+{% for item in items %}- {{ item.product_name }} [{{ item.sku }}] x {{ item.quantity }}{% if item.gift_message %} - gift message: "{{ item.gift_message }}"{% endif %}
+{% endfor %}
+Ship to:
+{{ order.shipping_name }}, {{ order.shipping_phone }}
+{{ order.shipping_address }}
+{% if order.order_notes %}
+Notes: {{ order.order_notes }}
+{% endif %}{% if admin_url %}
+Manage: {{ admin_url }}
+{% endif %}{% endautoescape %}

@@ -1,0 +1,23 @@
+{% comment %}
+Reusable infinite marquee row.
+  items   - list of {"name", "url"} (see views.marquee_items, which repeats short lists)
+  reverse - True to scroll left-to-right
+The group is rendered twice; the track slides by exactly -50% and loops seamlessly.
+The copy is hidden from screen readers and keyboard focus.
+{% endcomment %}
+{% if items %}
+<div class="mmh-marquee-row{% if reverse %} is-reverse{% endif %}">
+    <div class="mmh-marquee-track">
+        {% for copy in "12" %}
+        <ul class="mmh-marquee-group"{% if not forloop.first %} aria-hidden="true"{% endif %}>
+            {% for item in items %}
+            <li>
+                <a href="{{ item.url }}"{% if not forloop.parentloop.first %} tabindex="-1"{% endif %}>{{ item.name }}</a>
+                <svg class="mmh-marquee-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0c.6 6.4 5.6 11.4 12 12-6.4.6-11.4 5.6-12 12-.6-6.4-5.6-11.4-12-12C6.4 11.4 11.4 6.4 12 0z"/></svg>
+            </li>
+            {% endfor %}
+        </ul>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

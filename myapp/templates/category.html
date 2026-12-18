@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title=page_title head_subtitle=page_subtitle crumbs=breadcrumb %}
+
+    <section class="mmh-section">
+        <div class="container">
+            {% if items %}
+            <div class="mmh-tile-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
+                {% for item in items %}
+                {% if item.image %}
+                <a href="{{ item.url }}" class="mmh-tile landscape">
+                    <img src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy">
+                    <div class="mmh-tile-body">
+                        <h3>{% if kind == 'recipient' %}{{ item.label }}{% elif kind == 'collection' and item.rule == 'price' %}Gifts {{ item.name }}{% else %}{{ item.name }}{% endif %}</h3>
+                        <p>{{ item.product_count }} hamper{{ item.product_count|pluralize }}</p>
+                        <span class="mmh-tile-cta">Explore</span>
+                    </div>
+                </a>
+                {% else %}
+                <a href="{{ item.url }}" class="mmh-tile plain">
+                    <span class="mmh-eyebrow" style="margin-bottom:8px;">{{ item.product_count }} hamper{{ item.product_count|pluralize }}</span>
+                    <h3>{% if kind == 'recipient' %}{{ item.label }}{% elif kind == 'collection' and item.rule == 'price' %}Gifts {{ item.name }}{% else %}{{ item.name }}{% endif %}</h3>
+                    {% if item.description %}<p class="mb-0 mt-2" style="font-size:14px;">{{ item.description }}</p>{% endif %}
+                </a>
+                {% endif %}
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="mmh-empty">
+                <div class="mmh-empty-icon"><i class="far fa-gift"></i></div>
+                <h2>Coming soon</h2>
+                <p>We're setting up these gift categories. In the meantime, explore all our hampers.</p>
+                <a href="/shop" class="mmh-btn">Shop All Hampers</a>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+</main>
+{% endblock %}

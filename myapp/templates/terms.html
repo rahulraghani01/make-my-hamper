@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Terms & Conditions | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="Terms & Conditions" %}
+    <div class="container">
+        <article class="mmh-prose">
+            <p>By using the Make My Hamper website and placing an order, you agree to the terms below.</p>
+
+            <h2>Orders</h2>
+            <ul>
+                <li>An order is confirmed once you receive an order number. For online payments, the order is confirmed after the payment succeeds.</li>
+                <li>Prices are shown in Indian Rupees (&#8377;) and include applicable taxes. Delivery charges, if any, are shown before you place the order.</li>
+                <li>We may cancel an order if an item becomes unavailable or a pricing error occurs; any amount paid will be refunded in full.</li>
+            </ul>
+
+            <h2>Hamper contents</h2>
+            <ul>
+                <li>Photos are representative. Packaging and individual items may vary slightly.</li>
+                <li>If an item is unavailable, we may replace it with an item of equal or higher value and similar style.</li>
+                <li>Please check ingredient information if the recipient has allergies.</li>
+            </ul>
+
+            <h2>Personalisation</h2>
+            <p>You are responsible for the content of gift messages. We may decline messages that are offensive or unlawful.</p>
+
+            <h2>Delivery</h2>
+            <p>Delivery timelines are estimates and may be affected by courier delays, holidays or incorrect address details. Please make sure the recipient's address and phone number are accurate.</p>
+
+            <h2>Returns and cancellations</h2>
+            <p>See our <a href="/return-policy" class="mmh-link">Return &amp; Refund Policy</a>.</p>
+
+            <h2>Contact</h2>
+            <p>Questions about these terms? <a href="/contact" class="mmh-link">Get in touch</a>.</p>
+        </article>
+    </div>
+</main>
+{% endblock %}

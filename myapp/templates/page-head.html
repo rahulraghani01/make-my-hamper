@@ -1,0 +1,10 @@
+<section class="mmh-page-head{% if head_image %} with-image{% endif %}"{% if head_image %} style="--mmh-head-img: url('{{ head_image }}')"{% endif %}>
+    <div class="container">
+        <ul class="mmh-crumbs">
+            <li><a href="/">Home</a></li>
+            {% for label, link in crumbs %}<li>{% if forloop.last %}{{ label }}{% else %}<a href="{{ link }}">{{ label }}</a>{% endif %}</li>{% endfor %}
+        </ul>
+        <h1>{{ head_title }}</h1>
+        {% if head_subtitle %}<p>{{ head_subtitle }}</p>{% endif %}
+    </div>
+</section>

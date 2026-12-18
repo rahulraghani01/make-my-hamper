@@ -1,0 +1,11 @@
+{
+  "builds": [
+    { "src": "myproject/wsgi.py", "use": "@vercel/python", "config": { "maxDuration": 60 } }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "myproject/wsgi.py" }
+  ],
+  "crons": [
+    { "path": "/cron/release-unpaid", "schedule": "30 2 * * *" }
+  ]
+}

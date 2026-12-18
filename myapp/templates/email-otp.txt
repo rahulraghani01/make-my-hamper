@@ -1,0 +1,14 @@
+{% autoescape off %}Hi{% if name %} {{ name }}{% endif %},
+
+{{ intro }}
+
+Your code: {{ code }}
+
+It expires in {{ valid_minutes }} minutes and can be used once.
+
+Keep this code private - {{ store_name }} will never ask you for it. If you didn't request it, you can safely ignore this email.
+
+Warm regards,
+Team {{ store_name }}
+{{ store_tagline }}
+{% endautoescape %}

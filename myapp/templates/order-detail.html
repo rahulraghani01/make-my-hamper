@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Order {{ order.order_number }} | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="Order Details" %}
+
+    <div class="container">
+        <div class="{% if owner_view %}mmh-account{% else %}mmh-track-order{% endif %}">
+            {% if owner_view %}{% include 'account-nav.html' with active='orders' %}{% endif %}
+            <section>
+                {% if not owner_view %}
+                <div class="mmh-guest-banner">
+                    <i class="far fa-shield-check"></i>
+                    <div>
+                        <strong>Order for {{ order.customer_name }}</strong>
+                        <span>Updates go to {{ order.customer_email }}. Bookmark this page or use <a href="/track-order" class="mmh-link">Track Order</a> with your order number to come back to it.</span>
+                    </div>
+                </div>
+                {% endif %}
+                <div class="mmh-card-box">
+                    <div class="mmh-order-head mb-4">
+                        <div>
+                            <h3 style="font:500 26px/1.2 var(--mmh-serif);margin:0;">Order {{ order.order_number }}</h3>
+                            <small style="color:var(--mmh-muted);">Placed on {{ order.created_at|date:"d M Y, h:i A" }}</small>
+                        </div>
+                        <span class="mmh-status {{ order.status }}">{{ order.get_status_display }}</span>
+                    <a href="/contact?subject=Help with order {{ order.order_number }}" class="mmh-order-help"><i class="far fa-circle-question"></i> Need help with this order?</a>
+                    </div>
+
+                    {% if order.status == 'cancelled' %}
+                    <div class="mmh-warning mb-3">This order was cancelled.</div>
+                    {% else %}
+                    <ol class="mmh-timeline" aria-label="Order progress">
+                        {% for step in timeline %}<li class="{% if step.done %}done{% endif %}"><span class="dot">{% if step.done %}<i class="fas fa-check"></i>{% endif %}</span>{{ step.label }}</li>{% endfor %}
+                    </ol>
+                    {% endif %}
+                </div>
+
+                <div class="mmh-card-box">
+                    <h3>Hampers in this order</h3>
+                    <table class="mmh-table mmh-table--stack">
+                        <thead><tr><th>Hamper</th><th class="num hide-sm">Price</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
+                        <tbody>
+                        {% for item in items %}
+                        <tr>
+                            <td>
+                                <div class="prod">
+                                    {% if item.product %}<img src="{{ item.product.image_url }}" alt="">{% elif item.custom_hamper %}<img src="{{ item.custom_hamper.container.image_url }}" alt="">{% endif %}
+                                    <div>
+                                        {% if item.product and item.product.is_active %}<a href="{{ item.product.url }}" style="color:var(--mmh-ink);font-weight:500;">{{ item.product_name }}</a>
+                                        {% else %}<strong style="font-weight:500;color:var(--mmh-ink);">{{ item.product_name }}</strong>{% endif %}
+                                        <div style="font-size:12.5px;color:var(--mmh-muted);">SKU {{ item.sku }}</div>
+                                        {% if item.details_list %}<ul class="mmh-custom-contents sm">{% for row in item.details_list %}<li>{{ row }}</li>{% endfor %}</ul>{% endif %}
+                                        {% if item.gift_message %}<div style="font-size:13px;"><i class="far fa-pen-nib" style="color:var(--mmh-teal);"></i> &ldquo;{{ item.gift_message }}&rdquo;</div>{% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="num hide-sm">&#8377;{{ item.unit_price|floatformat:"2g" }}{% if item.unit_original_price > item.unit_price %}<br><del style="font-size:12.5px;color:var(--mmh-muted);">&#8377;{{ item.unit_original_price|floatformat:"2g" }}</del>{% endif %}</td>
+                            <td class="num" data-label="Qty">{{ item.quantity }}</td>
+                            <td class="num" data-label="Total">&#8377;{{ item.line_total|floatformat:"2g" }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-4 mt-0">
+                    <div class="col-md-6">
+                        <div class="mmh-card-box h-100">
+                            <h3>Delivery</h3>
+                            <p class="mb-1"><strong style="color:var(--mmh-ink);font-weight:500;">{{ order.shipping_name }}</strong></p>
+                            <p class="mb-1">{{ order.shipping_address }}</p>
+                            <p class="mb-0" style="color:var(--mmh-muted);">Phone: {{ order.shipping_phone }}</p>
+                            {% if order.order_notes %}<p class="mt-3 mb-0" style="font-size:14px;"><strong style="font-weight:500;">Notes:</strong> {{ order.order_notes }}</p>{% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mmh-card-box h-100">
+                            <h3>Payment</h3>
+                            <div class="mmh-summary-row"><span>Subtotal</span><span>&#8377;{{ order.subtotal|floatformat:"2g" }}</span></div>
+                            {% if order.discount_total %}<div class="mmh-summary-row saving"><span>Discount</span><span>&minus; &#8377;{{ order.discount_total|floatformat:"2g" }}</span></div>{% endif %}
+                            {% if order.coupon_discount %}<div class="mmh-summary-row saving"><span><i class="far fa-ticket"></i> Coupon <b>{{ order.coupon_code }}</b></span><span>&minus; &#8377;{{ order.coupon_discount|floatformat:"2g" }}</span></div>{% endif %}
+                            <div class="mmh-summary-row"><span>Delivery</span><span>{% if order.shipping_charge %}&#8377;{{ order.shipping_charge|floatformat:"2g" }}{% else %}Free{% endif %}</span></div>
+                            <div class="mmh-summary-row total"><span>Total</span><span>&#8377;{{ order.grand_total|floatformat:"2g" }}</span></div>
+                            <p class="mt-2 mb-0" style="font-size:14px;">{{ order.get_payment_method_display }} &middot; <span class="mmh-status {{ order.payment_status }}">{{ order.get_payment_status_display }}</span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    {% if order.awaiting_online_payment %}<a href="/payment/{{ order.order_number }}" class="mmh-btn">Complete Payment</a>{% endif %}
+                    {% if order.can_cancel %}
+                    <form method="post" action="/orders/{{ order.order_number }}/cancel" data-confirm="Cancel order {{ order.order_number }}? This cannot be undone.">
+                        {% csrf_token %}
+                        <button type="submit" class="mmh-btn mmh-btn-outline">Cancel Order</button>
+                    </form>
+                    {% endif %}
+                    <a href="/contact?subject=Help with order {{ order.order_number }}" class="mmh-btn mmh-btn-outline">Need Help?</a>
+                    {% if owner_view %}<a href="/orders" class="mmh-link align-self-center ms-2">Back to orders</a>
+                    {% else %}<a href="/track-order" class="mmh-link align-self-center ms-2">Track another order</a>{% endif %}
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

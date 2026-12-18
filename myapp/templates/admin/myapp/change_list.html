@@ -1,0 +1,17 @@
+{% extends "admin/change_list.html" %}
+
+{% block content_title %}<h1>{{ cl.opts.verbose_name_plural|capfirst }}</h1>{% endblock %}
+
+{% block object-tools %}
+{{ block.super }}
+{% if summary %}
+<div class="mmh-summary mmh-rise" aria-label="Summary of the rows shown">
+  {% for s in summary %}
+  <div class="mmh-summary__item">
+    <span class="mmh-summary__icon{% if s.tone %} mmh-tone-bg--{{ s.tone }}{% endif %}"><i class="fa-solid {{ s.icon }}"></i></span>
+    <div><small>{{ s.label }}</small><strong>{{ s.value }}</strong></div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

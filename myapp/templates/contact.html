@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Contact Us | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="We'd Love to Hear From You!" head_subtitle="Have a question, need a customized hamper, or planning gifts for a special event? Get in touch with us. We're happy to help." %}
+
+    <div class="container">
+        <div class="mmh-contact">
+            <aside class="mmh-contact-info" id="contact-info">
+                <h2>Contact Information</h2>
+                <p>Custom hampers, bulk and corporate orders, or help with an existing order - our gifting team replies within one business day.</p>
+                <ul>
+                    {% if store_contact.phone %}<li><i class="far fa-phone"></i><div><strong>Call us</strong><a href="tel:{{ store_contact.phone }}">{{ store_contact.phone }}</a></div></li>{% endif %}
+                    {% if store_contact.whatsapp %}<li><i class="fab fa-whatsapp"></i><div><strong>WhatsApp</strong><a href="https://wa.me/{{ store_contact.whatsapp }}" target="_blank" rel="noopener">{{ store_contact.whatsapp }}</a></div></li>{% endif %}
+                    {% if store_contact.email %}<li><i class="far fa-envelope"></i><div><strong>Email</strong><a href="mailto:{{ store_contact.email }}">{{ store_contact.email }}</a></div></li>{% endif %}
+                    {% if store_contact.address %}<li><i class="far fa-location-dot"></i><div><strong>Studio</strong>{{ store_contact.address }}</div></li>{% endif %}
+                    {% if store_contact.hours %}<li><i class="far fa-clock"></i><div><strong>Hours</strong>{{ store_contact.hours }}</div></li>{% endif %}
+                    <li><i class="far fa-message-lines"></i><div><strong>Write to us</strong>Use the form and we'll reply by email or phone.</div></li>
+                </ul>
+            </aside>
+
+            <section class="mmh-card-box" id="contact-form">
+                <h2>Send Us a Message</h2>
+                <form method="post" action="/contact" class="mmh-form" data-loading novalidate>
+                    {% csrf_token %}
+                    <div class="mmh-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+                    <div class="row">
+                        <div class="col-md-6 mmh-field">
+                            <label for="c-name">Name</label>
+                            <input type="text" id="c-name" name="name" class="form-control{% if errors.name %} is-invalid{% endif %}" value="{{ form.name|default:'' }}" maxlength="120" autocomplete="name" required>
+                            {% if errors.name %}<span class="mmh-error">{{ errors.name }}</span>{% endif %}
+                        </div>
+                        <div class="col-md-6 mmh-field">
+                            <label for="c-email">Email</label>
+                            <input type="email" id="c-email" name="email" class="form-control{% if errors.email %} is-invalid{% endif %}" value="{{ form.email|default:'' }}" maxlength="254" autocomplete="email" required>
+                            {% if errors.email %}<span class="mmh-error">{{ errors.email }}</span>{% endif %}
+                        </div>
+                        <div class="col-md-6 mmh-field">
+                            <label for="c-phone">Phone <span class="opt">(optional)</span></label>
+                            <input type="tel" id="c-phone" name="phone" class="form-control{% if errors.phone %} is-invalid{% endif %}" value="{{ form.phone|default:'' }}" maxlength="16" inputmode="tel" autocomplete="tel-national">
+                            {% if errors.phone %}<span class="mmh-error">{{ errors.phone }}</span>{% endif %}
+                        </div>
+                        <div class="col-md-6 mmh-field">
+                            <label for="c-subject">Subject</label>
+                            <input type="text" id="c-subject" name="subject" class="form-control{% if errors.subject %} is-invalid{% endif %}" value="{{ form.subject|default:'' }}" maxlength="200" list="subject-ideas" required>
+                            <datalist id="subject-ideas">
+                                <option value="Custom hamper request">
+                                <option value="Corporate / bulk order">
+                                <option value="Help with my order">
+                                <option value="Event gifting">
+                            </datalist>
+                            {% if errors.subject %}<span class="mmh-error">{{ errors.subject }}</span>{% endif %}
+                        </div>
+                        <div class="col-12 mmh-field">
+                            <label for="c-message">Message</label>
+                            <textarea id="c-message" name="message" class="form-control{% if errors.message %} is-invalid{% endif %}" maxlength="3000" required placeholder="Tell us about the occasion, budget, quantity and delivery date.">{{ form.message|default:'' }}</textarea>
+                            {% if errors.message %}<span class="mmh-error">{{ errors.message }}</span>{% endif %}
+                        </div>
+                    </div>
+                    <button type="submit" class="mmh-btn">Send Message</button>
+                </form>
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

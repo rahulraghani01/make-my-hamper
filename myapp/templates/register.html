@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block body_class %}page-auth{% endblock %}
+{% block title %}Create Account | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main" style="background:var(--mmh-sand);">
+    <div class="container">
+        <div class="mmh-auth-wrap wide">
+            <div class="mmh-auth-card">
+                <h1>Create your account</h1>
+                <p>Join Make My Hamper to send thoughtful gifts in a few taps.</p>
+                <form method="post" action="/registerUser" class="mmh-form" data-loading>
+                    {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                    <div class="row">
+                        <div class="col-md-12 mmh-field">
+                            <label for="full_name">Full name</label>
+                            <input type="text" id="full_name" name="full_name" class="form-control{% if errors.full_name %} is-invalid{% endif %}" value="{{ form.full_name|default:'' }}" maxlength="200" autocomplete="name" required>
+                            {% if errors.full_name %}<span class="mmh-error">{{ errors.full_name }}</span>{% endif %}
+                        </div>
+                        <div class="col-md-6 mmh-field">
+                            <label for="email">Email address</label>
+                            <input type="email" id="email" name="email" class="form-control{% if errors.email %} is-invalid{% endif %}" value="{{ form.email|default:'' }}" maxlength="254" autocomplete="email" required>
+                            {% if errors.email %}<span class="mmh-error">{{ errors.email }}</span>{% endif %}
+                        </div>
+                        <div class="col-md-6 mmh-field">
+                            <label for="phone">Mobile number</label>
+                            <input type="tel" id="phone" name="phone" class="form-control{% if errors.phone %} is-invalid{% endif %}" value="{{ form.phone|default:'' }}" maxlength="16" inputmode="tel" autocomplete="tel-national" title="10-digit mobile number" required>
+                            {% if errors.phone %}<span class="mmh-error">{{ errors.phone }}</span>{% endif %}
+                        </div>
+                        <div class="col-md-6 mmh-field">
+                            <label for="password">Password</label>
+                            <input type="password" id="password" name="password" class="form-control{% if errors.password %} is-invalid{% endif %}" minlength="8" autocomplete="new-password" required>
+                            {% if errors.password %}<span class="mmh-error">{{ errors.password }}</span>{% else %}<span class="mmh-fineprint d-block mt-1">At least 8 characters.</span>{% endif %}
+                        </div>
+                        <div class="col-md-6 mmh-field">
+                            <label for="confirm_password">Confirm password</label>
+                            <input type="password" id="confirm_password" name="confirm_password" class="form-control{% if errors.confirm_password %} is-invalid{% endif %}" minlength="8" autocomplete="new-password" required>
+                            {% if errors.confirm_password %}<span class="mmh-error">{{ errors.confirm_password }}</span>{% endif %}
+                        </div>
+                        <div class="col-md-12 mmh-field">
+                            <label for="city">City <span class="opt">(optional)</span></label>
+                            <input type="text" id="city" name="city" class="form-control" value="{{ form.city|default:'' }}" maxlength="100" autocomplete="address-level2">
+                        </div>
+                    </div>
+                    <button type="submit" class="mmh-btn mmh-btn-block">Create Account</button>
+                    <p class="mmh-fineprint text-center">By creating an account you agree to our <a href="/terms" class="mmh-link">terms</a> and <a href="/privacy-policy" class="mmh-link">privacy policy</a>.</p>
+                </form>
+                <div class="mmh-auth-foot">Already have an account? <a href="/login{% if next %}?next={{ next|urlencode }}{% endif %}" class="mmh-link">Sign in</a></div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

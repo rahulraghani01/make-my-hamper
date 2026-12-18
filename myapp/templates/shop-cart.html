@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}Your Cart | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="Your Cart" %}
+
+    <div class="container">
+        {% if cart.items %}
+        <div class="mmh-cart" data-keep-scroll>
+            <section>
+                {% if cart.issues %}
+                <div class="mmh-warning mb-4" role="alert"><i class="far fa-triangle-exclamation"></i> Some hampers need attention before you can check out.</div>
+                {% endif %}
+                {% for item in cart.items %}
+                {% if item.is_custom %}
+                <div class="mmh-cart-item mmh-cart-item--custom">
+                    <a href="/build-hamper" class="mmh-cart-thumb"><img src="{{ item.product.image_url }}" alt="{{ item.product.name }}"></a>
+                    <div>
+                        <span class="mmh-custom-tag"><i class="far fa-wand-magic-sparkles"></i> Built by you</span>
+                        <h3>{{ item.product.name }}</h3>
+                        <ul class="mmh-custom-contents">
+                            {% for row in item.contents %}<li>{{ row }}</li>{% endfor %}
+                        </ul>
+                        {% if item.gift_message %}<p class="mmh-custom-msg"><i class="far fa-envelope-open-text"></i> &ldquo;{{ item.gift_message }}&rdquo;</p>{% endif %}
+                        <div class="mmh-cart-controls">
+                            <form method="post" action="/build-hamper/remove/{{ item.id }}">
+                                {% csrf_token %}
+                                <button type="submit" class="mmh-link-btn"><i class="far fa-trash-can"></i> Remove</button>
+                            </form>
+                            <a href="/build-hamper" class="mmh-link-btn"><i class="far fa-plus"></i> Build another</a>
+                        </div>
+                        {% if item.stock_issue %}<div class="mmh-warning">Something in this hamper is no longer available. Please remove it and build it again.</div>{% endif %}
+                    </div>
+                    <div class="mmh-cart-line"><strong>&#8377;{{ item.line_total|floatformat:"0g" }}</strong></div>
+                </div>
+                {% else %}
+                <div class="mmh-cart-item">
+                    <a href="{{ item.product.url }}" class="mmh-cart-thumb"><img src="{{ item.product.image_url }}" alt="{{ item.product.name }}"></a>
+                    <div>
+                        <h3><a href="{{ item.product.url }}">{{ item.product.name }}</a></h3>
+                        <div style="font-size:13.5px;color:var(--mmh-muted);">&#8377;{{ item.product.selling_price|floatformat:"0g" }} each{% if item.product.discount_percent %} &middot; <span style="color:var(--mmh-sale);">{{ item.product.discount_percent }}% off</span>{% endif %}</div>
+                        <div class="mmh-cart-controls">
+                            <div class="mmh-qty sm">
+                                <form method="post" action="/cart/update/{{ item.id }}">
+                                    {% csrf_token %}
+                                    <button type="submit" name="action" value="decrease" aria-label="Decrease quantity"><i class="far fa-minus"></i></button>
+                                </form>
+                                <span aria-label="Quantity">{{ item.quantity }}</span>
+                                <form method="post" action="/cart/update/{{ item.id }}">
+                                    {% csrf_token %}
+                                    <button type="submit" name="action" value="increase" aria-label="Increase quantity" {% if item.quantity >= item.max_quantity %}disabled style="opacity:.35;"{% endif %}><i class="far fa-plus"></i></button>
+                                </form>
+                            </div>
+                            <form method="post" action="/cart/remove/{{ item.id }}">
+                                {% csrf_token %}
+                                <button type="submit" class="mmh-link-btn"><i class="far fa-trash-can"></i> Remove</button>
+                            </form>
+                        </div>
+                        {% if item.product.is_personalizable %}
+                        <details class="mmh-gift-inline"{% if item.gift_message %} open{% endif %}>
+                            <summary><i class="far fa-pen-nib"></i> {% if item.gift_message %}Gift message{% else %}Add a gift message{% endif %}</summary>
+                            <form method="post" action="/cart/update/{{ item.id }}">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="message">
+                                <input type="text" name="gift_message" value="{{ item.gift_message }}" maxlength="300" placeholder="Your message for the card" aria-label="Gift message">
+                                <button type="submit" class="mmh-btn mmh-btn-sm">Save</button>
+                            </form>
+                        </details>
+                        {% endif %}
+                        {% if item.stock_issue %}<div class="mmh-warning">{{ item.stock_issue }}</div>{% endif %}
+                    </div>
+                    <div class="mmh-cart-line">
+                        <strong>&#8377;{{ item.line_total|floatformat:"0g" }}</strong>
+                        {% if item.product.discount_percent %}<del>&#8377;{{ item.line_original_total|floatformat:"0g" }}</del>{% endif %}
+                    </div>
+                </div>
+                {% endif %}
+                {% endfor %}
+                <div class="d-flex justify-content-between flex-wrap gap-3 mt-4">
+                    <a href="/shop" class="mmh-link"><i class="far fa-arrow-left"></i> Continue shopping</a>
+                    <form method="post" action="/cart/clear" data-confirm="Remove all hampers from your cart?">
+                        {% csrf_token %}
+                        <button type="submit" class="mmh-link-btn">Clear cart</button>
+                    </form>
+                </div>
+            </section>
+
+            <aside class="mmh-summary">
+                <h2>Order Summary</h2>
+                <div data-cart-totals>{% include 'cart-totals.html' with page="cart" %}</div>
+                <div class="mmh-ship-note">
+                    {% if cart.free_shipping_remaining > 0 %}<i class="far fa-truck"></i> Add &#8377;{{ cart.free_shipping_remaining|floatformat:"0g" }} more for free delivery.
+                    {% else %}<i class="far fa-circle-check"></i> You've unlocked free delivery!{% endif %}
+                </div>
+                <div class="mmh-coupon" data-coupon-box data-page="cart">{% include 'coupon-box.html' with page="cart" %}</div>
+                {% if cart.issues %}
+                <button class="mmh-btn mmh-btn-block" disabled>Proceed to Checkout</button>
+                {% else %}
+                <a href="/checkout" class="mmh-btn mmh-btn-block">Proceed to Checkout</a>
+                {% endif %}
+                {% if not current_user %}<p class="mmh-fineprint text-center"><i class="far fa-user-check"></i> No account needed - check out as a guest, or <a href="/login?next=/checkout" class="mmh-link">sign in</a> to use saved addresses.</p>{% endif %}
+                <p class="mmh-fineprint text-center"><i class="far fa-lock"></i> Secure checkout &middot; Cash on Delivery available</p>
+            </aside>
+        </div>
+        {% else %}
+        <div class="mmh-empty" style="padding:80px 20px 100px;">
+            <div class="mmh-empty-icon"><i class="far fa-bag-shopping"></i></div>
+            <h2>Your cart is empty</h2>
+            <p>Find a hamper that says exactly what you want to say.</p>
+            <a href="/shop" class="mmh-btn">Start Shopping</a>
+        </div>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}

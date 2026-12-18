@@ -1,0 +1,19 @@
+{% extends 'email-base.html' %}
+{% block content %}
+<div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:{% if order.status == 'cancelled' %}#c2403a{% else %}#9a4a6b{% endif %};padding-bottom:10px;">Order {{ order.order_number }}</div>
+<h1 class="mmh-h1" style="margin:0 0 14px;font-family:'Playfair Display',Georgia,serif;font-size:34px;line-height:1.15;font-weight:600;color:#3f2a38;">{{ headline }}</h1>
+<p style="margin:0 0 6px;">Hi {{ first_name }},</p>
+<p style="margin:0;">{{ status_message }}</p>
+{% if order.status == 'cancelled' %}{% if order.payment_status == 'paid' or order.payment_status == 'refunded' %}
+<p style="margin:12px 0 0;">The amount you paid online will be refunded to your original payment method within 5-7 business days.</p>
+{% endif %}{% endif %}
+
+{% if order.status != 'cancelled' %}
+{% include 'email-tracker.html' %}
+{% endif %}
+
+{% if order_url and order.status == 'cancelled' %}{% include 'email-button.html' with url=order_url label="View Order Details" %}{% elif order_url %}{% include 'email-button.html' with url=order_url label="Track Your Order" %}{% elif shop_url %}{% include 'email-button.html' with url=shop_url label="Continue Shopping" %}{% endif %}
+<div style="clear:both;"></div>
+{% include 'email-order-summary.html' %}
+{% endblock %}
+{% block footer_note %}You're receiving this email because of an update to order {{ order.order_number }}.{% endblock %}

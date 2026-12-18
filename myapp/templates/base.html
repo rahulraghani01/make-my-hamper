@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="{% block meta_description %}Make My Hamper - thoughtfully curated gift hampers for birthdays, anniversaries, weddings, festivals and every moment that matters.{% endblock %}">
+    <meta name="keywords" content="gift hampers, personalized hampers, birthday hampers, anniversary gifts, corporate gifting, Diwali hampers">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#ffffff">
+    <!-- apply the saved theme before anything paints (no white flash in dark mode) -->
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem("mmh-theme"); } catch (e) {}
+            if (t !== "dark" && t !== "light") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            var r = document.documentElement;
+            r.setAttribute("data-theme", t); r.setAttribute("data-bs-theme", t);
+            if (t === "dark") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#151014");
+        })();
+    </script>
+    <title>{% block title %}Make My Hamper | Thoughtfully Curated. Beautifully Gifted.{% endblock %}</title>
+
+    <link rel="icon" type="image/svg+xml" href="/static/assets/img/hampers/favicon.svg?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/assets/img/hampers/favicon-32.png">
+    <link rel="apple-touch-icon" href="/static/assets/img/hampers/apple-touch-icon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+
+    <link rel="stylesheet" href="/static/assets/css/bootstrap.min.css">
+    <!-- only the icons the storefront uses: rebuild with  python tools/build_icons.py  after adding new icons -->
+    <link rel="stylesheet" href="/static/assets/css/icons.min.css?v=6">
+    <link rel="stylesheet" href="/static/assets/css/style.css?v=2">
+    <!-- bump ?v= when hampers.css / hampers.js change so browsers fetch the new files -->
+    <link rel="stylesheet" href="/static/assets/css/hampers.css?v=25">
+    {% if chatbot_enabled %}<link rel="stylesheet" href="/static/assets/css/hami.css?v=3">{% endif %}
+
+    {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="/static/assets/css/theme-dark.css?v=7">
+</head>
+
+<body class="{% block body_class %}{% endblock %}">
+    {% include 'messages.html' %}
+
+    <!-- header -->
+    <header class="mmh-header">
+        <div class="mmh-announce">
+            <span class="mmh-announce-long">Free gift wrapping on every hamper &middot; </span>Free delivery on orders above &#8377;{{ free_shipping_threshold }}
+        </div>
+
+        <!-- top header -->
+        <div class="mmh-topbar">
+            <div class="container">
+                <div class="mmh-topbar-inner">
+                    <div class="mmh-top-left">
+                        <button class="mmh-icon-btn mmh-menu-toggle" type="button" data-bs-toggle="offcanvas"
+                                data-bs-target="#mmhMobileNav" aria-controls="mmhMobileNav" aria-label="Open menu">
+                            <i class="far fa-bars"></i>
+                        </button>
+                        <button type="button" class="mmh-icon-btn search-box-outer" aria-label="Search hampers">
+                            <i class="far fa-search"></i>
+                        </button>
+                        <a href="/wishlist" class="mmh-icon-btn mmh-wish-link" aria-label="Wishlist">
+                            <i class="far fa-heart"></i>
+                            {% if wishlist_count %}<span class="mmh-count">{{ wishlist_count }}</span>{% endif %}
+                        </a>
+                        <a href="/track-order" class="mmh-head-link{% if request.path == '/track-order' %} active{% endif %}" aria-label="Track order">
+                            <i class="far fa-truck-fast"></i><span>Track Order</span>
+                        </a>
+                    </div>
+
+                    <a href="/" class="mmh-logo" aria-label="Make My Hamper home">
+                        <span class="mmh-logo-mark">
+                            {% include 'logo-mark.html' with class='mmh-logo-icon' %}
+                            <span class="mmh-logo-words"><small>Make my</small><b>Hamper</b></span>
+                        </span>
+                        <span class="mmh-logo-tag">{{ store_tagline }}</span>
+                    </a>
+
+                    <div class="mmh-top-right">
+                        <a href="/build-hamper" class="mmh-build-pill{% if request.path == '/build-hamper' %} active{% endif %}">
+                            <i class="far fa-wand-magic-sparkles"></i><span>Build <span class="mmh-build-your">Your </span>Hamper</span>
+                        </a>
+                        <button type="button" class="mmh-icon-btn mmh-theme-toggle" aria-label="Switch to dark mode" title="Dark / light mode">
+                            <svg class="mmh-ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><svg class="mmh-ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+                        </button>
+                        {% if current_user %}
+                        <div class="dropdown mmh-account-menu">
+                            <button class="mmh-icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="My account">
+                                <i class="far fa-user"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li class="mmh-account-name">Hello,<strong>{{ current_user.full_name }}</strong></li>
+                                <li><a class="dropdown-item" href="/user-profile"><i class="far fa-user"></i> My Profile</a></li>
+                                <li><a class="dropdown-item" href="/orders"><i class="far fa-box"></i> My Orders</a></li>
+                                <li><a class="dropdown-item" href="/addresses"><i class="far fa-location-dot"></i> Addresses</a></li>
+                                <li><a class="dropdown-item" href="/wishlist"><i class="far fa-heart"></i> Wishlist</a></li>
+                                <li><a class="dropdown-item" href="/logout"><i class="far fa-arrow-right-from-bracket"></i> Sign Out</a></li>
+                            </ul>
+                        </div>
+                        {% else %}
+                        <div class="mmh-auth">
+                            <a href="/login">Sign In</a><span>/</span><a href="/signup">Sign Up</a>
+                        </div>
+                        <a href="/login" class="mmh-icon-btn d-lg-none" aria-label="Sign in"><i class="far fa-user"></i></a>
+                        {% endif %}
+                        <a href="/cart" class="mmh-icon-btn" aria-label="Shopping cart">
+                            <i class="far fa-bag-shopping"></i>
+                            {% if cart_count %}<span class="mmh-count">{{ cart_count }}</span>{% endif %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- secondary navigation (database driven: Admin > Navigation tabs) -->
+        <nav class="mmh-nav" aria-label="Main navigation">
+            <div class="container">
+                <ul class="mmh-nav-list">
+                    {% for menu in nav_menus %}
+                    <li class="mmh-nav-item{% if menu.active %} active{% endif %}">
+                        <a class="mmh-nav-link" href="{{ menu.url }}">{{ menu.title }}{% if menu.children %} <i class="far fa-chevron-down"></i>{% endif %}</a>
+                        {% if menu.children %}
+                        <div class="mmh-dropdown{% if menu.wide %} wide{% endif %}">
+                            {% for child in menu.children %}<a href="{{ child.url }}">{{ child.title }}</a>{% endfor %}
+                            {% if menu.wide %}<a class="mmh-dropdown-all" href="{{ menu.url }}">View all &rarr;</a>{% endif %}
+                        </div>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <!-- mobile navigation -->
+    <div class="offcanvas offcanvas-start mmh-offcanvas" tabindex="-1" id="mmhMobileNav" aria-labelledby="mmhMobileNavLabel">
+        <div class="offcanvas-header">
+            <span class="offcanvas-title" id="mmhMobileNavLabel">Make My Hamper</span>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body">
+            <ul class="mmh-mobile-nav">
+                {% for menu in nav_menus %}
+                <li>
+                    {% if menu.children %}
+                    <button type="button" data-bs-toggle="collapse" data-bs-target="#mnav{{ forloop.counter }}" aria-expanded="false">
+                        {{ menu.title }} <i class="far fa-plus"></i>
+                    </button>
+                    <ul class="collapse" id="mnav{{ forloop.counter }}">
+                        <li><a href="{{ menu.url }}"><strong>View all</strong></a></li>
+                        {% for child in menu.children %}<li><a href="{{ child.url }}">{{ child.title }}</a></li>{% endfor %}
+                    </ul>
+                    {% else %}
+                    <a href="{{ menu.url }}">{{ menu.title }}</a>
+                    {% endif %}
+                </li>
+                {% endfor %}
+                <li><a href="/build-hamper"><i class="far fa-wand-magic-sparkles"></i> Build Your Hamper</a></li>
+                <li><a href="/track-order"><i class="far fa-truck-fast"></i> Track Order</a></li>
+            </ul>
+            <div class="mmh-mobile-account">
+                {% if current_user %}
+                <a href="/user-profile" class="mmh-btn mmh-btn-sm">My Account</a>
+                <a href="/logout" class="mmh-btn mmh-btn-sm mmh-btn-outline">Sign Out</a>
+                {% else %}
+                <a href="/login" class="mmh-btn mmh-btn-sm">Sign In</a>
+                <a href="/signup" class="mmh-btn mmh-btn-sm mmh-btn-outline">Sign Up</a>
+                {% endif %}
+            </div>
+            <button type="button" class="mmh-theme-row mmh-theme-toggle" aria-label="Switch to dark mode">
+                <span><svg class="mmh-ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><svg class="mmh-ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>Dark mode</span>
+                <span class="mmh-switch" aria-hidden="true"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- search overlay -->
+    <div class="search-popup">
+        <button class="close-search" type="button" aria-label="Close search"><span class="far fa-times"></span></button>
+        <form action="/shop" method="get" role="search">
+            <div class="form-group">
+                <input type="search" name="q" class="form-control" placeholder="Search for hampers, occasions or gifts..." aria-label="Search hampers" required maxlength="100">
+                <button type="submit" aria-label="Search"><i class="far fa-search"></i></button>
+            </div>
+        </form>
+        <div class="mmh-search-hints">
+            <span>Popular</span>
+            <a href="/occasion/birthday">Birthday</a>
+            <a href="/hamper-type/chocolate-maze">Chocolate</a>
+            <a href="/occasion/anniversary">Anniversary</a>
+            <a href="/hamper-type/personalized-hamper">Personalized</a>
+            <a href="/event/corporate-events">Corporate</a>
+        </div>
+    </div>
+
+    {% block main %}{% endblock %}
+
+    <!-- footer -->
+    <footer class="mmh-footer">
+        <div class="container">
+            <div class="mmh-footer-main">
+                <div>
+                    <a href="/" class="mmh-logo">
+                        <span class="mmh-logo-mark">
+                            {% include 'logo-mark.html' with class='mmh-logo-icon' %}
+                            <span class="mmh-logo-words"><small>Make my</small><b>Hamper</b></span>
+                        </span>
+                        <span class="mmh-logo-tag">{{ store_tagline }}</span>
+                    </a>
+                    <p>Beautifully curated, creative and personalised gift hampers for birthdays, anniversaries, weddings, festivals and every moment worth celebrating.</p>
+                    {% if store_social.instagram or store_social.facebook or store_social.pinterest or store_social.youtube %}
+                    <div class="mmh-social">
+                        {% if store_social.instagram %}<a href="{{ store_social.instagram }}" target="_blank" rel="noopener" aria-label="Instagram"><i class="fab fa-instagram"></i></a>{% endif %}
+                        {% if store_social.facebook %}<a href="{{ store_social.facebook }}" target="_blank" rel="noopener" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>{% endif %}
+                        {% if store_social.pinterest %}<a href="{{ store_social.pinterest }}" target="_blank" rel="noopener" aria-label="Pinterest"><i class="fab fa-pinterest-p"></i></a>{% endif %}
+                        {% if store_social.youtube %}<a href="{{ store_social.youtube }}" target="_blank" rel="noopener" aria-label="YouTube"><i class="fab fa-youtube"></i></a>{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                <div>
+                    <h4><button type="button" class="mmh-foot-toggle" aria-expanded="true" aria-controls="foot-quick">Quick Links<i class="far fa-chevron-down" aria-hidden="true"></i></button></h4>
+                    <ul id="foot-quick">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/shop">Shop All Hampers</a></li>
+                        <li><a href="/build-hamper">Build Your Own Hamper</a></li>
+                        <li><a href="/shop?tab=new">New Arrivals</a></li>
+                        <li><a href="/collections">Gift Collections</a></li>
+                        <li><a href="/about">About Us</a></li>
+                        <li><a href="/contact">Contact Us</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4><button type="button" class="mmh-foot-toggle" aria-expanded="true" aria-controls="foot-shop">Shop Hampers<i class="far fa-chevron-down" aria-hidden="true"></i></button></h4>
+                    <ul id="foot-shop">
+                        {% for item in footer_hamper_types %}<li><a href="{{ item.url }}">{{ item.name }}</a></li>{% endfor %}
+                        <li><a href="/hamper-types">All Hamper Types</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4><button type="button" class="mmh-foot-toggle" aria-expanded="true" aria-controls="foot-help">Customer Support<i class="far fa-chevron-down" aria-hidden="true"></i></button></h4>
+                    <ul id="foot-help">
+                        <li><a href="/user-profile">My Account</a></li>
+                        <li><a href="/track-order">Track Your Order</a></li>
+                        {% if current_user %}<li><a href="/orders">My Orders</a></li>{% endif %}
+                        <li><a href="/wishlist">Wishlist</a></li>
+                        <li><a href="/return-policy">Return &amp; Refund Policy</a></li>
+                        <li><a href="/privacy-policy">Privacy Policy</a></li>
+                        <li><a href="/terms">Terms &amp; Conditions</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>Get in Touch</h4>
+                    <ul class="mmh-footer-contact">
+                        {% if store_contact.phone %}<li><i class="far fa-phone"></i><a href="tel:{{ store_contact.phone }}">{{ store_contact.phone }}</a></li>{% endif %}
+                        {% if store_contact.email %}<li><i class="far fa-envelope"></i><a href="mailto:{{ store_contact.email }}">{{ store_contact.email }}</a></li>{% endif %}
+                        {% if store_contact.address %}<li><i class="far fa-location-dot"></i><span>{{ store_contact.address }}</span></li>{% endif %}
+                        {% if store_contact.hours %}<li><i class="far fa-clock"></i><span>{{ store_contact.hours }}</span></li>{% endif %}
+                        <li><i class="far fa-message-lines"></i><a href="/contact#contact-form">Send us a message</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="mmh-footer-bottom">
+                <span>&copy; <span id="date"></span> Make My Hamper. All rights reserved.</span>
+                <ul>
+                    <li><a href="/privacy-policy">Privacy Policy</a></li>
+                    <li><a href="/terms">Terms &amp; Conditions</a></li>
+                    <li><a href="/return-policy">Return &amp; Refund</a></li>
+                </ul>
+                <span class="mmh-payments" aria-label="Accepted payments">
+                    <i class="fab fa-cc-visa"></i><i class="fab fa-cc-mastercard"></i><i class="far fa-mobile-screen-button" title="UPI"></i><i class="far fa-money-bill-wave" title="Cash on Delivery"></i>
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <a href="#" id="scroll-top" aria-label="Back to top"><i class="far fa-arrow-up"></i></a>
+
+    {% if chatbot_enabled %}
+    <!-- Siya - AI gift assistant (myapp/chatbot.py, static/assets/js/hami.js) -->
+    <div class="hami" id="hami" data-api="/chat/api" data-reset="/chat/reset">
+        <button type="button" class="hami-launcher" id="hami-launcher" aria-controls="hami-panel" aria-expanded="false" aria-label="Chat with Siya, our gift assistant">
+            <span class="hami-launcher-icon"><i class="far fa-gift"></i></span>
+            <span class="hami-launcher-text"><strong>Need a gift idea?</strong> Ask Siya</span>
+        </button>
+        <section class="hami-panel" id="hami-panel" role="dialog" aria-modal="false" aria-labelledby="hami-title" hidden>
+            <header class="hami-head">
+                <span class="hami-avatar" aria-hidden="true"><i class="far fa-gift"></i></span>
+                <div class="hami-head-text">
+                    <strong id="hami-title">Siya</strong>
+                    <small><span class="hami-dot"></span> Online &middot; your gift assistant</small>
+                </div>
+                <button type="button" class="hami-icon" data-hami-reset title="Start a new chat" aria-label="Start a new chat"><i class="far fa-rotate-right"></i></button>
+                <button type="button" class="hami-icon" data-hami-close title="Close" aria-label="Close chat"><i class="far fa-xmark"></i></button>
+            </header>
+            <div class="hami-body" id="hami-body" aria-live="polite" aria-relevant="additions"></div>
+            <div class="hami-chips" id="hami-chips"></div>
+            <form class="hami-form" id="hami-form" autocomplete="off">
+                {% csrf_token %}
+                <label for="hami-input" class="visually-hidden">Message Siya</label>
+                <textarea id="hami-input" rows="1" maxlength="600" placeholder="e.g. Birthday gift for mom" required></textarea>
+                <button type="submit" class="hami-send" aria-label="Send"><i class="fas fa-paper-plane-top"></i></button>
+            </form>
+            <p class="hami-note">Siya is an AI assistant and can make mistakes. Never share payment details or OTPs in chat.</p>
+        </section>
+    </div>
+    {% endif %}
+
+    <script src="/static/assets/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/assets/js/hampers.js?v=12"></script>
+    {% if chatbot_enabled %}<script src="/static/assets/js/hami.js?v=5" defer></script>{% endif %}
+    {% block extra_js %}{% endblock %}
+<form id="mmh-logout-form" method="post" action="/logout" hidden>{% csrf_token %}</form>
+</body>
+</html>

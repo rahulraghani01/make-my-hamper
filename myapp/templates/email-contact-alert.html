@@ -1,0 +1,16 @@
+{% extends 'email-base.html' %}
+{% block content %}
+<div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#9a4a6b;padding-bottom:10px;">New enquiry</div>
+<h1 class="mmh-h1" style="margin:0 0 16px;font-family:'Playfair Display',Georgia,serif;font-size:30px;line-height:1.2;font-weight:600;color:#3f2a38;">{{ enquiry.subject }}</h1>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;">
+    <tr><td width="80" style="padding:3px 0;color:#6e5d67;">From</td><td style="padding:3px 0;color:#3f2a38;">{{ enquiry.name }}</td></tr>
+    <tr><td style="padding:3px 0;color:#6e5d67;">Email</td><td style="padding:3px 0;"><a href="mailto:{{ enquiry.email }}" style="color:#9a4a6b;">{{ enquiry.email }}</a></td></tr>
+    {% if enquiry.phone %}<tr><td style="padding:3px 0;color:#6e5d67;">Phone</td><td style="padding:3px 0;"><a href="tel:{{ enquiry.phone }}" style="color:#9a4a6b;">{{ enquiry.phone }}</a></td></tr>{% endif %}
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;background:#fff9fa;border-radius:12px;">
+    <tr><td style="padding:18px 22px;font-size:14.5px;line-height:1.7;color:#3f2a38;">{{ enquiry.message|linebreaksbr }}</td></tr>
+</table>
+{% include 'email-button.html' with url="mailto:"|add:enquiry.email label="Reply to "|add:enquiry.name %}
+{% endblock %}
+{% block footer_help %}{% endblock %}
+{% block footer_note %}Sent from the contact form on your website.{% endblock %}

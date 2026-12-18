@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block body_class %}page-auth{% endblock %}
+{% block title %}Verify Your Email | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main" style="background:var(--mmh-sand);">
+    <div class="container">
+        <div class="mmh-auth-wrap">
+            <div class="mmh-auth-card mmh-otp-card">
+
+                {% if flow.purpose == 'signup' %}
+                <ol class="mmh-otp-steps" aria-label="Sign-up progress">
+                    <li class="done"><span><i class="far fa-check" aria-hidden="true"></i></span>Your details</li>
+                    <li class="current" aria-current="step"><span>2</span>Verify email</li>
+                    <li><span>3</span>All set</li>
+                </ol>
+                {% endif %}
+
+                <div class="mmh-otp-icon" aria-hidden="true"><i class="far fa-envelope-open-text"></i></div>
+                <h1>Check your inbox</h1>
+                <p>
+                    {% if flow.purpose == 'signup' %}We've sent a {{ code_length }}-digit code to{% else %}If an account exists for{% endif %}
+                    <strong class="mmh-otp-email">{{ masked_email }}</strong>{% if flow.purpose == 'login' %}, a {{ code_length }}-digit sign-in code is on its way{% endif %}.
+                    Enter it below to {% if flow.purpose == 'signup' %}create your account{% else %}sign in{% endif %}.
+                </p>
+
+                <form method="post" action="/verify-email" class="mmh-otp-form" data-otp-form data-length="{{ code_length }}" novalidate>
+                    {% csrf_token %}
+                    <div class="mmh-otp-boxes{% if error %} has-error{% endif %}" data-otp-boxes>
+                        <!-- real field: shown as-is without JavaScript; hampers.js swaps in one box per digit -->
+                        <label for="otp-code" class="visually-hidden">{{ code_length }}-digit code</label>
+                        <input type="text" id="otp-code" name="code" class="form-control mmh-otp-fallback" inputmode="numeric" pattern="[0-9]*"
+                               maxlength="{{ code_length }}" autocomplete="one-time-code" required autofocus
+                               {% if error %}aria-invalid="true" aria-describedby="otp-error"{% endif %}>
+                    </div>
+                    <p class="mmh-otp-error" id="otp-error" role="alert"{% if not error %} hidden{% endif %}>
+                        <i class="far fa-circle-exclamation" aria-hidden="true"></i> <span>{{ error }}</span>
+                    </p>
+                    <button type="submit" class="mmh-btn mmh-btn-block" data-otp-submit>
+                        {% if flow.purpose == 'signup' %}Verify &amp; Create Account{% else %}Verify &amp; Sign In{% endif %}
+                    </button>
+                </form>
+
+                <div class="mmh-otp-meta">
+                    <span class="mmh-otp-timer" data-otp-expiry data-seconds="{{ expires_in }}">
+                        <i class="far fa-clock" aria-hidden="true"></i>
+                        <span data-label>Code expires in <b data-time>{{ valid_minutes }}:00</b></span>
+                    </span>
+                    <form method="post" action="/verify-email/resend" class="mmh-otp-resend" data-otp-resend data-seconds="{{ resend_in }}">
+                        {% csrf_token %}
+                        <span>Didn't get it?</span>
+                        <button type="submit" class="mmh-link-btn" data-resend-btn>Resend code</button>
+                        <span class="mmh-otp-wait" data-wait hidden>in <b data-time></b></span>
+                    </form>
+                </div>
+                <p class="mmh-otp-status" data-otp-status role="status" hidden></p>
+
+                <div class="mmh-otp-tip">
+                    <i class="far fa-lightbulb" aria-hidden="true"></i>
+                    <span>Can't see it? Check your <strong>Spam</strong> or <strong>Promotions</strong> folder. The email comes from {{ store_name|default:"Make My Hamper" }}.</span>
+                </div>
+
+                <div class="mmh-auth-foot">
+                    Wrong email? <a href="/verify-email/change" class="mmh-link">Change it</a>
+                </div>
+            </div>
+            <p class="mmh-otp-secure"><i class="far fa-shield-check" aria-hidden="true"></i> We'll never ask you to share this code with anyone.</p>
+        </div>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}{{ page_title }} | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title=page_title head_subtitle=page_subtitle head_image=banner_image crumbs=breadcrumb %}
+
+    <div class="container">
+        <div class="mmh-shop">
+            <!-- filters -->
+            <aside class="mmh-filters" aria-label="Filter hampers">
+                <form method="get" action="{{ base_path }}" id="filter-form">
+                    <div class="d-flex d-lg-none justify-content-between align-items-center mb-3">
+                        <strong style="letter-spacing:.14em;font-size:13px;">FILTERS</strong>
+                        <button type="button" class="mmh-icon-btn" data-filter-toggle aria-label="Close filters"><i class="far fa-xmark"></i></button>
+                    </div>
+                    {% if applied.tab %}<input type="hidden" name="tab" value="{{ applied.tab }}">{% endif %}
+                    {% if applied.sort != 'latest' %}<input type="hidden" name="sort" value="{{ applied.sort }}">{% endif %}
+
+                    <div class="mmh-filter-group" style="padding-top:0;">
+                        <label class="mmh-field-label" for="filter-search">Search</label>
+                        <div class="mmh-price-inputs" style="margin-top:0;">
+                            <input type="search" id="filter-search" name="q" value="{{ applied.q }}" placeholder="Hamper name..." maxlength="100">
+                        </div>
+                    </div>
+
+                    {% for group in sidebar_filters %}
+                    <details class="mmh-filter-group"{% if group.open or forloop.first %} open{% endif %}>
+                        <summary>{{ group.heading }}</summary>
+                        <div class="mmh-filter-options">
+                            {% for option in group.options %}
+                            <label class="mmh-check">
+                                <input type="checkbox" name="{{ group.param }}" value="{{ option.slug }}"{% if option.checked %} checked{% endif %}>
+                                {{ option.name }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </details>
+                    {% endfor %}
+
+                    <details class="mmh-filter-group" open>
+                        <summary>Price</summary>
+                        <div class="mmh-filter-options">
+                            <a class="mmh-check" href="{{ base_path }}{% if price_querystring %}?{{ price_querystring }}{% endif %}"{% if not applied.min_price and not applied.max_price %} aria-current="true"{% endif %}>
+                                <input type="radio" tabindex="-1" aria-hidden="true" {% if not applied.min_price and not applied.max_price %}checked{% endif %} onclick="return false;"> Any price
+                            </a>
+                            {% for range in price_ranges %}
+                            <a class="mmh-check" href="?{% if price_querystring %}{{ price_querystring }}&amp;{% endif %}{% if range.min %}min_price={{ range.min }}{% endif %}{% if range.min and range.max %}&amp;{% endif %}{% if range.max %}max_price={{ range.max }}{% endif %}"{% if range.checked %} aria-current="true"{% endif %}>
+                                <input type="radio" tabindex="-1" aria-hidden="true" {% if range.checked %}checked{% endif %} onclick="return false;"> {{ range.label }}
+                            </a>
+                            {% endfor %}
+                        </div>
+                        <div class="mmh-price-inputs">
+                            <input type="number" name="min_price" min="0" step="1" value="{{ applied.min_price }}" placeholder="Min &#8377;" aria-label="Minimum price">
+                            <span>&ndash;</span>
+                            <input type="number" name="max_price" min="0" step="1" value="{{ applied.max_price }}" placeholder="Max &#8377;" aria-label="Maximum price">
+                        </div>
+                    </details>
+
+                    <details class="mmh-filter-group" open>
+                        <summary>Availability</summary>
+                        <div class="mmh-filter-options">
+                            <label class="mmh-check"><input type="radio" name="availability" value="" {% if not applied.availability %}checked{% endif %}> All hampers</label>
+                            <label class="mmh-check"><input type="radio" name="availability" value="in_stock" {% if applied.availability == 'in_stock' %}checked{% endif %}> In stock</label>
+                            <label class="mmh-check"><input type="radio" name="availability" value="out_of_stock" {% if applied.availability == 'out_of_stock' %}checked{% endif %}> Out of stock</label>
+                        </div>
+                    </details>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="mmh-btn mmh-btn-sm" style="flex:1;">Apply</button>
+                        <a href="{{ base_path }}{% if applied.tab %}?tab={{ applied.tab }}{% endif %}" class="mmh-btn mmh-btn-sm mmh-btn-outline" style="flex:1;">Reset</a>
+                    </div>
+                </form>
+            </aside>
+
+            <!-- results -->
+            <section>
+                <div class="mmh-shop-toolbar">
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <button type="button" class="mmh-btn mmh-btn-sm mmh-btn-outline mmh-filter-toggle" data-filter-toggle><i class="far fa-sliders"></i> Filters</button>
+                        <p>{{ total_results }} hamper{{ total_results|pluralize }}</p>
+                    </div>
+                    <form method="get" action="{{ base_path }}" class="d-flex align-items-center gap-2">
+                        {% for key, values in request.GET.lists %}{% if key != 'sort' and key != 'page' %}{% for value in values %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}{% endif %}{% endfor %}
+                        <label for="sort" class="visually-hidden">Sort by</label>
+                        <select id="sort" name="sort" class="mmh-select" data-autosubmit>
+                            {% for value, label in sort_options %}<option value="{{ value }}"{% if applied.sort == value %} selected{% endif %}>Sort: {{ label }}</option>{% endfor %}
+                        </select>
+                        <noscript><button type="submit" class="mmh-btn mmh-btn-sm">Sort</button></noscript>
+                    </form>
+                </div>
+
+                {% if base_path == '/shop' %}
+                <div class="mmh-tabs-inline mb-4">
+                    <a href="/shop" class="{% if not applied.tab %}active{% endif %}">All Hampers</a>
+                    <a href="/shop?tab=new" class="{% if applied.tab == 'new' %}active{% endif %}">New Arrivals</a>
+                    <a href="/shop?tab=featured" class="{% if applied.tab == 'featured' %}active{% endif %}">Featured</a>
+                    <a href="/shop?tab=trending" class="{% if applied.tab == 'trending' %}active{% endif %}">Trending</a>
+                </div>
+                {% endif %}
+
+                {% if products %}
+                <div class="mmh-product-grid three">
+                    {% for product in products %}{% include 'product-card.html' with show_desc=True %}{% endfor %}
+                </div>
+
+                {% if page_obj.has_other_pages %}
+                <nav class="mmh-pagination" aria-label="Pagination">
+                    {% if page_obj.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Previous page"><i class="far fa-angle-left"></i></a>{% endif %}
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if num == page_obj.number %}<span class="current" aria-current="page">{{ num }}</span>
+                        {% else %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ num }}">{{ num }}</a>{% endif %}
+                    {% endfor %}
+                    {% if page_obj.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Next page"><i class="far fa-angle-right"></i></a>{% endif %}
+                </nav>
+                {% endif %}
+                {% else %}
+                <div class="mmh-empty">
+                    <div class="mmh-empty-icon"><i class="far fa-box-open"></i></div>
+                    <h2>No hampers found</h2>
+                    <p>{% if has_filters %}Try removing a filter or two - there are lots of lovely hampers waiting for you.{% else %}We're curating new hampers for this category. Please check back soon.{% endif %}</p>
+                    <a href="/shop" class="mmh-btn">Browse All Hampers</a>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

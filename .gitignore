@@ -1,0 +1,21 @@
+# private settings and data - never upload
+.env
+*.sqlite3
+*.sqlite3.*
+media/
+staticfiles/
+data-export.json
+
+# editor / tool settings
+.idea/
+.claude/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Vercel
+.vercel/

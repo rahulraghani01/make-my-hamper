@@ -1,0 +1,53 @@
+<div class="row">
+    <div class="col-md-6 mmh-field">
+        <label for="a-name">Recipient's full name</label>
+        <input type="text" id="a-name" name="full_name" class="form-control{% if errors.full_name %} is-invalid{% endif %}" value="{{ form.full_name|default:'' }}" maxlength="200" autocomplete="name" data-required required>
+        {% if errors.full_name %}<span class="mmh-error">{{ errors.full_name }}</span>{% endif %}
+    </div>
+    <div class="col-md-6 mmh-field">
+        <label for="a-phone">Mobile number</label>
+        <input type="tel" id="a-phone" name="phone" class="form-control{% if errors.phone %} is-invalid{% endif %}" value="{{ form.phone|default:'' }}" maxlength="16" inputmode="tel" autocomplete="tel-national" title="10-digit mobile number" data-required required>
+        {% if errors.phone %}<span class="mmh-error">{{ errors.phone }}</span>{% endif %}
+    </div>
+    <div class="col-12 mmh-field">
+        <label for="a-line1">House no., building, street</label>
+        <input type="text" id="a-line1" name="line1" class="form-control{% if errors.line1 %} is-invalid{% endif %}" value="{{ form.line1|default:'' }}" maxlength="255" autocomplete="address-line1" data-required required>
+        {% if errors.line1 %}<span class="mmh-error">{{ errors.line1 }}</span>{% endif %}
+    </div>
+    <div class="col-md-6 mmh-field">
+        <label for="a-line2">Area, locality <span class="opt">(optional)</span></label>
+        <input type="text" id="a-line2" name="line2" class="form-control" value="{{ form.line2|default:'' }}" maxlength="255" autocomplete="address-line2">
+    </div>
+    <div class="col-md-6 mmh-field">
+        <label for="a-landmark">Landmark <span class="opt">(optional)</span></label>
+        <input type="text" id="a-landmark" name="landmark" class="form-control" value="{{ form.landmark|default:'' }}" maxlength="120">
+    </div>
+    <div class="col-md-4 mmh-field">
+        <label for="a-city">City</label>
+        <input type="text" id="a-city" name="city" class="form-control{% if errors.city %} is-invalid{% endif %}" value="{{ form.city|default:'' }}" maxlength="100" autocomplete="address-level2" data-required required>
+        {% if errors.city %}<span class="mmh-error">{{ errors.city }}</span>{% endif %}
+    </div>
+    <div class="col-md-4 mmh-field">
+        <label for="a-state">State</label>
+        <input type="text" id="a-state" name="state" class="form-control{% if errors.state %} is-invalid{% endif %}" value="{{ form.state|default:'' }}" maxlength="100" autocomplete="address-level1" data-required required>
+        {% if errors.state %}<span class="mmh-error">{{ errors.state }}</span>{% endif %}
+    </div>
+    <div class="col-md-4 mmh-field">
+        <label for="a-pincode">Pincode</label>
+        <input type="text" id="a-pincode" name="pincode" class="form-control{% if errors.pincode %} is-invalid{% endif %}" value="{{ form.pincode|default:'' }}" maxlength="6" pattern="[1-9][0-9]{5}" inputmode="numeric" autocomplete="postal-code" title="6-digit pincode" data-required required>
+        {% if errors.pincode %}<span class="mmh-error">{{ errors.pincode }}</span>{% endif %}
+    </div>
+    <div class="col-md-6 mmh-field">
+        <label for="a-type">Address type</label>
+        <select id="a-type" name="address_type">
+            <option value="home"{% if form.address_type == 'home' %} selected{% endif %}>Home</option>
+            <option value="work"{% if form.address_type == 'work' %} selected{% endif %}>Work</option>
+            <option value="other"{% if form.address_type == 'other' %} selected{% endif %}>Other</option>
+        </select>
+    </div>
+{% if not guest %}
+    <div class="col-md-6 mmh-field d-flex align-items-end">
+        <label class="mmh-check" style="margin-bottom:12px;"><input type="checkbox" name="is_default" value="1"{% if form.is_default %} checked{% endif %}> Make this my default address</label>
+    </div>
+    {% endif %}
+</div>

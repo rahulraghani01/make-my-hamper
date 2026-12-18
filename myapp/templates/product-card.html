@@ -1,0 +1,60 @@
+<article class="mmh-card">
+    <div class="mmh-card-media">
+        <div class="mmh-card-badges">
+            {% if not product.in_stock %}<span class="mmh-badge soldout">Sold out</span>
+            {% elif product.discount_percent %}<span class="mmh-badge sale">{{ product.discount_percent }}% off</span>{% endif %}
+            {% if product.is_new_arrival %}<span class="mmh-badge new">New</span>{% endif %}
+        </div>
+        <form class="mmh-wish-form" method="post" action="/wishlist/toggle/{{ product.id }}">
+            {% csrf_token %}
+            {% if product.id in wishlist_ids %}
+            <button type="submit" class="mmh-wish-btn active" aria-label="Remove {{ product.name }} from wishlist" title="Remove from wishlist"><i class="fas fa-heart"></i></button>
+            {% else %}
+            <button type="submit" class="mmh-wish-btn" aria-label="Add {{ product.name }} to wishlist" title="Add to wishlist"><i class="far fa-heart"></i></button>
+            {% endif %}
+        </form>
+        {% with gallery=product.gallery|slice:":5" %}
+        <!-- hover (desktop) or swipe (touch) to play through the photos; extra photos load on first interaction -->
+        <a href="{{ product.url }}" tabindex="-1" class="mmh-card-slides"{% if gallery|length > 1 %} data-card-slides{% endif %}>
+            {% for img in gallery %}
+            {% if forloop.first %}<img src="{{ img.image.url }}" alt="{{ product.name }}" loading="lazy" class="is-active">
+            {% else %}<img data-src="{{ img.image.url }}" alt="" aria-hidden="true">{% endif %}
+            {% empty %}
+            <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" class="is-active">
+            {% endfor %}
+        </a>
+        {% if gallery|length > 1 %}
+        <div class="mmh-card-dots" aria-hidden="true">{% for img in gallery %}<span{% if forloop.first %} class="is-active"{% endif %}></span>{% endfor %}</div>
+        {% endif %}
+        {% endwith %}
+        <div class="mmh-card-actions">
+            <a href="{{ product.url }}" class="mmh-btn mmh-btn-light">View Details</a>
+            {% if product.in_stock %}
+            <form method="post" action="/cart/add/{{ product.id }}">
+                {% csrf_token %}
+                <button type="submit" class="mmh-btn">Add to Cart</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+    <div class="mmh-card-body">
+        <h3 class="mmh-card-title"><a href="{{ product.url }}">{{ product.name }}</a></h3>
+        {% if show_desc %}<p class="mmh-card-desc">{{ product.short_description }}</p>{% endif %}
+        <div class="mmh-price">
+            <span class="now">&#8377;{{ product.selling_price|floatformat:"0g" }}</span>
+            {% if product.discount_percent %}
+            <del>&#8377;{{ product.original_price|floatformat:"0g" }}</del>
+            <span class="off">{{ product.discount_percent }}% off</span>
+            {% endif %}
+        </div>
+        <div class="mmh-card-mobile-actions">
+            <a href="{{ product.url }}" class="mmh-btn mmh-btn-outline mmh-btn-sm">Details</a>
+            {% if product.in_stock %}
+            <form method="post" action="/cart/add/{{ product.id }}">
+                {% csrf_token %}
+                <button type="submit" class="mmh-btn mmh-btn-sm mmh-btn-block">Add</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</article>

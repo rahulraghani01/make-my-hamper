@@ -1,0 +1,54 @@
+<!-- order meta -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff9fa;border-radius:12px;margin:26px 0 8px;">
+    <tr>
+        <td class="mmh-stack" width="50%" style="padding:16px 20px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#6e5d67;">
+            Order number<br><span style="font-size:15px;letter-spacing:.5px;text-transform:none;color:#3f2a38;font-weight:500;">{{ order.order_number }}</span>
+        </td>
+        <td class="mmh-stack" width="50%" style="padding:16px 20px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#6e5d67;">
+            Payment<br><span style="font-size:15px;letter-spacing:.5px;text-transform:none;color:#3f2a38;font-weight:500;">{{ order.get_payment_method_display }}{% if order.payment_status == 'paid' %} &middot; <span style="color:#9a4a6b;">Paid</span>{% endif %}</span>
+        </td>
+    </tr>
+</table>
+
+<!-- items -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;">
+    {% for item in items %}
+    <tr>
+        {% if item.image %}
+        <td width="76" valign="top" style="padding:14px 14px 14px 0;border-bottom:1px solid #f0e2e8;">
+            {% if item.link %}<a href="{{ item.link }}">{% endif %}<img class="mmh-thumb" src="{{ item.image }}" width="68" height="68" alt="{{ item.product_name }}" style="width:68px;height:68px;object-fit:cover;border-radius:10px;background:#f6ecf4;">{% if item.link %}</a>{% endif %}
+        </td>
+        {% endif %}
+        <td valign="top" style="padding:14px 0;border-bottom:1px solid #f0e2e8;">
+            <div style="font-family:'Playfair Display',Georgia,serif;font-size:19px;line-height:1.25;color:#3f2a38;font-weight:600;">{{ item.product_name }}</div>
+            <div style="font-size:13px;color:#6e5d67;">Qty {{ item.quantity }} &middot; &#8377;{{ item.unit_price|floatformat:"0g" }} each</div>
+            {% for row in item.details_list %}<div style="font-size:12.5px;line-height:1.5;color:#6e5d67;">&bull; {{ row }}</div>{% endfor %}
+            {% if item.gift_message %}<div style="margin-top:6px;font-size:13px;color:#4a3843;font-style:italic;">&ldquo;{{ item.gift_message }}&rdquo;</div>{% endif %}
+        </td>
+        <td valign="top" align="right" style="padding:14px 0 14px 12px;border-bottom:1px solid #f0e2e8;font-size:15px;color:#3f2a38;font-weight:500;white-space:nowrap;">&#8377;{{ item.line_total|floatformat:"0g" }}</td>
+    </tr>
+    {% endfor %}
+</table>
+
+<!-- totals -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;font-size:14px;">
+    <tr><td style="padding:4px 0;color:#4a3843;">Subtotal</td><td align="right" style="padding:4px 0;color:#3f2a38;">&#8377;{{ order.subtotal|floatformat:"2g" }}</td></tr>
+    {% if order.discount_total %}<tr><td style="padding:4px 0;color:#4a3843;">Discount</td><td align="right" style="padding:4px 0;color:#c2403a;">&minus; &#8377;{{ order.discount_total|floatformat:"2g" }}</td></tr>{% endif %}
+    {% if order.coupon_discount %}<tr><td style="padding:4px 0;color:#4a3843;">Coupon ({{ order.coupon_code }})</td><td align="right" style="padding:4px 0;color:#2f7d4f;">&minus; &#8377;{{ order.coupon_discount|floatformat:"2g" }}</td></tr>{% endif %}
+    <tr><td style="padding:4px 0;color:#4a3843;">Delivery</td><td align="right" style="padding:4px 0;color:#3f2a38;">{% if order.shipping_charge %}&#8377;{{ order.shipping_charge|floatformat:"2g" }}{% else %}Free{% endif %}</td></tr>
+    <tr>
+        <td style="padding:12px 0 0;border-top:1px solid #f0e2e8;font-family:'Playfair Display',Georgia,serif;font-size:20px;color:#3f2a38;font-weight:600;">Total</td>
+        <td align="right" style="padding:12px 0 0;border-top:1px solid #f0e2e8;font-family:'Playfair Display',Georgia,serif;font-size:22px;color:#9a4a6b;font-weight:600;">&#8377;{{ order.grand_total|floatformat:"2g" }}</td>
+    </tr>
+</table>
+
+<!-- delivery address -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:26px;border:1px solid #f0e2e8;border-radius:12px;">
+    <tr>
+        <td style="padding:16px 20px;font-size:14px;line-height:1.6;color:#4a3843;">
+            <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#6e5d67;padding-bottom:4px;">Delivering to</div>
+            <strong style="color:#3f2a38;font-weight:500;">{{ order.shipping_name }}</strong> &middot; {{ order.shipping_phone }}<br>
+            {{ order.shipping_address }}
+        </td>
+    </tr>
+</table>

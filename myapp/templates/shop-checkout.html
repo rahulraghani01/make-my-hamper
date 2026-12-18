@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% block title %}Checkout | Make My Hamper{% endblock %}
+{% block body_class %}page-checkout{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="Checkout" %}
+
+    <div class="container">
+        <form method="post" action="/checkout" class="mmh-form mmh-cart" data-loading novalidate>
+            {% csrf_token %}
+            {# first submit button = what Enter triggers; keeps Enter in any field on "Place Order", not the coupon buttons #}
+            <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true">Place Order</button>
+            <section>
+                <details class="mmh-co-summary">
+                    <summary>
+                        <span><i class="far fa-bag-shopping"></i> Order summary <small>({{ cart.count }} item{{ cart.count|pluralize }})</small></span>
+                        <strong>&#8377;<span data-grand-total-short>{{ cart.grand_total|floatformat:"0g" }}</span></strong>
+                    </summary>
+                    <ul class="mmh-mini-items">
+                        {% for item in cart.items %}
+                        <li><img src="{{ item.product.image_url }}" alt=""><div><strong>{{ item.product.name }}</strong>{% if item.is_custom %}Custom hamper{% else %}Qty {{ item.quantity }}{% endif %}</div><span>&#8377;{{ item.line_total|floatformat:"0g" }}</span></li>
+                        {% endfor %}
+                    </ul>
+                    <div class="mmh-summary-row"><span>Delivery</span><span>{% if cart.shipping %}&#8377;{{ cart.shipping|floatformat:"0g" }}{% else %}Free{% endif %}</span></div>
+                    <div class="mmh-summary-row saving" data-coupon-mini{% if not cart.coupon %} hidden{% endif %}><span>Coupon</span><span>&minus; &#8377;<span data-coupon-mini-amount>{{ cart.coupon_discount|floatformat:"0g" }}</span></span></div>
+                    <a href="/cart" class="mmh-link" style="font-size:13px;">Edit cart</a>
+                </details>
+                {% if guest %}
+                <div class="mmh-guest-banner">
+                    <i class="far fa-user-clock"></i>
+                    <div>
+                        <strong>Checking out as a guest</strong>
+                        <span>No account needed. We'll email your order details and a tracking link, and you can track the order any time from <a href="/track-order" class="mmh-link">Track Order</a>.</span>
+                    </div>
+                    <a href="/login?next=/checkout" class="mmh-btn mmh-btn-sm mmh-btn-outline">Sign in</a>
+                </div>
+
+                <div class="mmh-card-box">
+                    <h2>1. Your Contact Details</h2>
+                    <p class="mmh-step-hint">We'll use these to send order updates and to reach you about your delivery.</p>
+                    <div class="row">
+                        <div class="col-md-12 mmh-field">
+                            <label for="c-name">Your full name</label>
+                            <input type="text" id="c-name" name="contact_name" class="form-control{% if errors.contact_name %} is-invalid{% endif %}" value="{{ form.contact_name|default:'' }}" maxlength="200" autocomplete="name" data-required required>
+                            {% if errors.contact_name %}<span class="mmh-error">{{ errors.contact_name }}</span>{% endif %}
+                        </div>
+                        <div class="col-md-6 mmh-field">
+                            <label for="c-email">Email address</label>
+                            <input type="email" id="c-email" name="contact_email" class="form-control{% if errors.contact_email %} is-invalid{% endif %}" value="{{ form.contact_email|default:'' }}" maxlength="254" autocomplete="email" inputmode="email" data-required required>
+                            {% if errors.contact_email %}<span class="mmh-error">{{ errors.contact_email }}</span>{% endif %}
+                        </div>
+                        <div class="col-md-6 mmh-field">
+                            <label for="c-phone">Mobile number</label>
+                            <input type="tel" id="c-phone" name="contact_phone" class="form-control{% if errors.contact_phone %} is-invalid{% endif %}" value="{{ form.contact_phone|default:'' }}" maxlength="16" inputmode="tel" autocomplete="tel-national" title="10-digit mobile number" data-required required>
+                            {% if errors.contact_phone %}<span class="mmh-error">{{ errors.contact_phone }}</span>{% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mmh-card-box">
+                    <h2>2. Delivery Address</h2>
+                    <label class="mmh-check mb-3"><input type="checkbox" id="same-as-contact"{% if not form.full_name %} checked{% endif %}> The hamper is for me - use my name and mobile number</label>
+                    <input type="hidden" name="address_id" value="new">
+                    {% include 'address-fields.html' %}
+                </div>
+                {% else %}
+                <div class="mmh-card-box">
+                    <h2>1. Delivery Address</h2>
+                    {% if errors.address %}<span class="mmh-error mb-3">{{ errors.address }}</span>{% endif %}
+                    <div class="mmh-address-grid mb-3">
+                        {% for address in addresses %}
+                        <label class="mmh-radio-card">
+                            <input type="radio" name="address_id" value="{{ address.id }}"{% if selected_address == address.id|stringformat:"s" %} checked{% endif %}>
+                            <div class="mmh-address">
+                                {% if address.is_default %}<span class="mmh-badge soft">Default</span>{% endif %}
+                                <strong>{{ address.full_name }}</strong>
+                                {{ address.one_line }}<br>
+                                <span style="color:var(--mmh-muted);">Phone: {{ address.phone }}</span>
+                            </div>
+                        </label>
+                        {% endfor %}
+                        <label class="mmh-radio-card">
+                            <input type="radio" name="address_id" value="new"{% if selected_address == 'new' or not addresses %} checked{% endif %}>
+                            <div class="mmh-address mmh-add-tile"><i class="far fa-plus"></i> Deliver to a new address</div>
+                        </label>
+                    </div>
+                    <div id="new-address-fields">
+                        {% include 'address-fields.html' %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="mmh-card-box">
+                    <h2>{% if guest %}3{% else %}2{% endif %}. Payment Method</h2>
+                    {% if errors.payment_method %}<span class="mmh-error mb-3">{{ errors.payment_method }}</span>{% endif %}
+                    <div class="d-grid gap-3">
+                        <label class="mmh-radio-card">
+                            <input type="radio" name="payment_method" value="cod"{% if selected_payment == 'cod' or not online_enabled %} checked{% endif %}>
+                            <div class="mmh-pay-option">
+                                <i class="far fa-money-bill-wave"></i>
+                                <div><strong>Cash on Delivery</strong><small>Pay in cash or UPI when your hamper arrives.</small></div>
+                            </div>
+                        </label>
+                        {% if online_enabled %}
+                        <label class="mmh-radio-card">
+                            <input type="radio" name="payment_method" value="online"{% if selected_payment == 'online' %} checked{% endif %}>
+                            <div class="mmh-pay-option">
+                                <i class="far fa-credit-card"></i>
+                                <div><strong>Pay Online</strong><small>UPI, cards, net banking and wallets - secured by Razorpay.</small></div>
+                            </div>
+                        </label>
+                        {% else %}
+                        <div class="mmh-pay-option disabled" aria-disabled="true">
+                            <i class="far fa-credit-card"></i>
+                            <div><strong>Pay Online</strong><small>Online payments are coming soon.</small></div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="mmh-card-box">
+                    <h2>{% if guest %}4{% else %}3{% endif %}. Order Notes <span style="font-size:16px;color:var(--mmh-muted);font-family:var(--mmh-sans);">(optional)</span></h2>
+                    <textarea name="order_notes" class="form-control" maxlength="500" placeholder="Preferred delivery date or time, surprise instructions, best time to call, or anything else we should know.">{{ request.POST.order_notes }}</textarea>
+                </div>
+            </section>
+
+            <aside class="mmh-summary">
+                <h2>Your Order</h2>
+                <ul class="mmh-mini-items">
+                    {% for item in cart.items %}
+                    <li>
+                        <img src="{{ item.product.image_url }}" alt="">
+                        <div><strong>{{ item.product.name }}</strong>{% if item.is_custom %}{{ item.contents|length|add:"-1" }} item{{ item.contents|length|add:"-1"|pluralize }} inside{% else %}Qty {{ item.quantity }}{% endif %}{% if item.gift_message %} &middot; <i class="far fa-pen-nib" title="Gift message added"></i>{% endif %}</div>
+                        <span>&#8377;{{ item.line_total|floatformat:"0g" }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <div class="mmh-coupon" data-coupon-box data-page="checkout">{% include 'coupon-box.html' with page="checkout" %}</div>
+                {% if errors.coupon %}<p class="mmh-coupon-msg is-error" role="alert"><i class="far fa-circle-exclamation"></i> {{ errors.coupon }}</p>{% endif %}
+                <div data-cart-totals>{% include 'cart-totals.html' with page="checkout" %}</div>
+                <button type="submit" class="mmh-btn mmh-btn-block mt-3">Place Order</button>
+                <p class="mmh-fineprint text-center">By placing this order you agree to our <a href="/terms" class="mmh-link">terms</a> and <a href="/return-policy" class="mmh-link">return policy</a>.</p>
+                <a href="/cart" class="mmh-link d-inline-block mt-2" style="font-size:13px;">Edit cart</a>
+            </aside>
+            <div class="mmh-co-bar">
+                <div><small>Total payable</small><strong>&#8377;<span data-grand-total>{{ cart.grand_total|floatformat:"2g" }}</span></strong></div>
+                <button type="submit" class="mmh-btn">Place Order</button>
+            </div>
+        </form>
+    </div>
+</main>
+{% if guest %}
+<script>
+(function () {
+    var same = document.getElementById('same-as-contact');
+    if (!same) return;
+    var pairs = [['c-name', 'a-name'], ['c-phone', 'a-phone']];
+    function sync() {
+        pairs.forEach(function (p) {
+            var from = document.getElementById(p[0]), to = document.getElementById(p[1]);
+            if (!from || !to) return;
+            if (same.checked) { to.value = from.value; }
+            to.readOnly = same.checked;
+            to.closest('.mmh-field').classList.toggle('mmh-synced', same.checked);
+        });
+    }
+    same.addEventListener('change', sync);
+    pairs.forEach(function (p) {
+        var from = document.getElementById(p[0]);
+        if (from) from.addEventListener('input', function () { if (same.checked) sync(); });
+    });
+    sync();
+})();
+</script>
+{% endif %}
+{% endblock %}

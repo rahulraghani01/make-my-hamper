@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}About Us | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="About Us" head_subtitle="Thoughtfully Curated. Beautifully Gifted." %}
+
+    <section class="mmh-section" id="our-story">
+        <div class="container">
+            <div class="mmh-story">
+                <div class="mmh-story-media"><img src="/static/assets/img/hampers/about-story.jpg" alt="Someone smiling while holding a wrapped gift box" loading="lazy"></div>
+                <div>
+                    <span class="mmh-eyebrow">Our Story</span>
+                    <h2>More Than Gifts, We Create Moments.</h2>
+                    <p>At Make My Hamper, we believe every celebration deserves something special. We bring together thoughtfully selected products, beautiful packaging, and creative gifting ideas to make every moment memorable.</p>
+                    <p>Whether it is a birthday, anniversary, wedding, festival, corporate celebration, or a simple gesture of appreciation, our hampers are designed to make people feel loved and valued.</p>
+                    <p class="lead-quote">Because the best gifts are not just given. They are remembered.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="mmh-section alt" id="our-mission">
+        <div class="container">
+            <div class="mmh-story reverse">
+                <div class="mmh-story-media"><img src="/static/assets/img/hampers/about-mission.jpg" alt="Gift boxes being wrapped with care" loading="lazy"></div>
+                <div>
+                    <span class="mmh-eyebrow">Our Mission</span>
+                    <h2>To make thoughtful gifting effortless.</h2>
+                    <p>We want sending love to feel as good as receiving it. That's why we curate every hamper around a person and a moment, pack it beautifully, and make it simple to add the words that matter.</p>
+                    <div class="mmh-values">
+                        <div><strong>Curated with intention</strong><span>Every product earns its place in the box.</span></div>
+                        <div><strong>Made personal</strong><span>Messages and custom touches on every hamper.</span></div>
+                        <div><strong>Beautifully presented</strong><span>Premium packaging that's part of the gift.</span></div>
+                        <div><strong>Delivered with care</strong><span>Securely packed and reliably shipped.</span></div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <a href="/shop" class="mmh-btn">Shop Hampers</a>
+                        <a href="/contact" class="mmh-btn mmh-btn-outline">Plan a Custom Hamper</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}

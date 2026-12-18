@@ -1,0 +1,34 @@
+{# Coupon entry + suggestions. On the cart page it is its own form; at checkout it sits inside the checkout form, so its buttons use formaction. JS (hampers.js) turns it into instant apply/remove. #}
+{% if page != "checkout" %}<form method="post" action="/coupon/apply" class="mmh-coupon-form">{% csrf_token %}{% endif %}
+<input type="hidden" name="page" value="{{ page }}">
+{% if cart.coupon %}
+<div class="mmh-coupon-applied">
+    <i class="far fa-ticket"></i>
+    <div><strong>{{ cart.coupon.code }}</strong> applied<small>{{ cart.coupon.title }} &middot; you save &#8377;{{ cart.coupon_discount|floatformat:"0g" }}</small></div>
+    <button type="submit" formaction="/coupon/apply" formmethod="post" formnovalidate name="action" value="remove" class="mmh-coupon-remove" data-coupon-remove aria-label="Remove coupon {{ cart.coupon.code }}">Remove</button>
+</div>
+{% else %}
+<label for="coupon-code-{{ page }}" class="mmh-coupon-label"><i class="far fa-ticket"></i> Have a coupon code?</label>
+<div class="mmh-coupon-entry">
+    <input type="text" id="coupon-code-{{ page }}" name="code" class="form-control" placeholder="Enter code" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" value="{% if cart.coupon_error %}{{ cart.coupon_code }}{% endif %}" data-coupon-input>
+    <button type="submit" formaction="/coupon/apply" formmethod="post" formnovalidate name="action" value="apply" class="mmh-btn mmh-btn-outline" data-coupon-apply>Apply</button>
+</div>
+{% if cart.coupon_error and cart.coupon_code %}<p class="mmh-coupon-msg is-error" role="alert"><i class="far fa-circle-exclamation"></i> {{ cart.coupon_code }}: {{ cart.coupon_error }}</p>{% endif %}
+{% endif %}
+<p class="mmh-coupon-msg" data-coupon-msg role="status" aria-live="polite" hidden></p>
+{% if available_coupons and not cart.coupon %}
+<div class="mmh-coupon-list">
+    <span class="mmh-coupon-list-title">Available offers</span>
+    {% for c in available_coupons %}
+    <div class="mmh-coupon-card{% if not c.usable %} is-locked{% endif %}">
+        <div class="mmh-coupon-card-main">
+            <span class="mmh-coupon-code">{{ c.code }}</span>{% if c.personal %}<span class="mmh-coupon-tag">Just for you</span>{% endif %}
+            <strong>{{ c.title }}</strong>
+            <small>{% if c.usable %}{% if c.saving %}Save &#8377;{{ c.saving|floatformat:"0g" }} on this order{% else %}{{ c.offer_label }}{% endif %}{% else %}{{ c.hint }}{% endif %}{% if c.description %} &middot; {{ c.description }}{% endif %}</small>
+        </div>
+        {% if c.usable %}<button type="submit" formaction="/coupon/apply" formmethod="post" formnovalidate name="code" value="{{ c.code }}" class="mmh-coupon-pick" data-coupon-pick="{{ c.code }}">Apply</button>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% if page != "checkout" %}</form>{% endif %}

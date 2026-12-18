@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>{{ subject }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; padding: 0; width: 100% !important; background: #fff9fa; -webkit-text-size-adjust: 100%; }
+        table { border-collapse: collapse; }
+        img { border: 0; line-height: 100%; outline: none; text-decoration: none; display: block; }
+        a { color: #9a4a6b; }
+        @media only screen and (max-width: 620px) {
+            .mmh-container { width: 100% !important; }
+            .mmh-pad { padding-left: 22px !important; padding-right: 22px !important; }
+            .mmh-h1 { font-size: 30px !important; }
+            .mmh-stack { display: block !important; width: auto !important; padding: 14px 18px 0 !important; }
+            .mmh-stack + .mmh-stack { padding-bottom: 14px !important; }
+            .mmh-thumb { width: 60px !important; height: 60px !important; }
+        }
+    </style>
+</head>
+<body style="margin:0;padding:0;background:#fff9fa;">
+    <!-- inbox preview text -->
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#fff9fa;">{{ preheader|default:store_tagline }}&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#fff9fa;">
+        <tr>
+            <td align="center" style="padding:28px 12px 40px;">
+                <table role="presentation" class="mmh-container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;">
+
+                    <!-- header -->
+                    <tr>
+                        <td align="center" style="padding:6px 0 22px;">
+                            {% if site_url and 'localhost' not in site_url and '127.0.0.1' not in site_url %}
+                            <!-- logo mark: PNG because Gmail and Outlook don't show SVG -->
+                            <a href="{{ site_url }}/" style="text-decoration:none;"><img src="{{ site_url }}/static/assets/img/hampers/logo-mark.png" width="64" height="64" alt="" style="display:block;margin:0 auto 10px;width:64px;height:64px;border:0;"></a>
+                            {% endif %}
+                            {% if site_url %}<a href="{{ site_url }}/" style="text-decoration:none;">{% endif %}
+                            <span style="font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:34px;line-height:1;color:#3f2a38;font-weight:600;letter-spacing:.2px;">Make My <em style="color:#9a4a6b;font-weight:500;">Hamper</em></span>
+                            {% if site_url %}</a>{% endif %}
+                            <div style="font-family:'Plus Jakarta Sans','Segoe UI',Roboto,Arial,sans-serif;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#6e5d67;padding-top:8px;">{{ store_tagline }}</div>
+                        </td>
+                    </tr>
+
+                    <!-- card -->
+                    <tr>
+                        <td style="background:#ffffff;border:1px solid #f0e2e8;border-radius:18px;overflow:hidden;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <tr><td style="height:6px;line-height:6px;font-size:0;background:#9a4a6b;border-radius:18px 18px 0 0;">&nbsp;</td></tr>
+                                <tr>
+                                    <td class="mmh-pad" style="padding:40px 44px 44px;font-family:'Plus Jakarta Sans','Segoe UI',Roboto,Arial,sans-serif;font-size:15px;line-height:1.65;color:#4a3843;">
+                                        {% block content %}{% endblock %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- footer -->
+                    <tr>
+                        <td class="mmh-pad" align="center" style="padding:30px 30px 0;font-family:'Plus Jakarta Sans','Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;line-height:1.7;color:#6e5d67;">
+                            {% block footer_help %}
+                            {% if store_contact.email or store_contact.phone or store_contact.whatsapp %}
+                            <div style="padding-bottom:12px;color:#4a3843;">
+                                Need help? We're here for you
+                                {% if store_contact.email %}<br><a href="mailto:{{ store_contact.email }}" style="color:#9a4a6b;text-decoration:none;">{{ store_contact.email }}</a>{% endif %}
+                                {% if store_contact.phone %}{% if store_contact.email %} &nbsp;&middot;&nbsp; {% else %}<br>{% endif %}<a href="tel:{{ store_contact.phone }}" style="color:#9a4a6b;text-decoration:none;">{{ store_contact.phone }}</a>{% endif %}
+                                {% if store_contact.hours %}<br><span style="color:#6e5d67;">{{ store_contact.hours }}</span>{% endif %}
+                            </div>
+                            {% endif %}
+                            {% endblock %}
+                            {% if store_social %}
+                            <div style="padding-bottom:12px;">
+                                {% for name, url in store_social.items %}<a href="{{ url }}" style="color:#9a4a6b;text-decoration:none;text-transform:capitalize;margin:0 8px;">{{ name }}</a>{% endfor %}
+                            </div>
+                            {% endif %}
+                            {% if site_url %}
+                            <div style="padding-bottom:12px;">
+                                <a href="{{ site_url }}/shop" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Shop</a>
+                                <a href="{{ site_url }}/track-order" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Track Order</a>
+                                <a href="{{ site_url }}/contact" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Contact</a>
+                                <a href="{{ site_url }}/return-policy" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Returns</a>
+                            </div>
+                            {% endif %}
+                            <div style="font-size:11.5px;">{% block footer_note %}{% if order.is_guest %}You're receiving this email because you placed an order with {{ store_name }}.{% else %}You're receiving this email because of activity on your {{ store_name }} account.{% endif %}{% endblock %}</div>
+                            <div style="font-size:11.5px;padding-top:6px;">&copy; {{ year }} {{ store_name }}{% if store_contact.address %} &middot; {{ store_contact.address }}{% endif %}</div>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

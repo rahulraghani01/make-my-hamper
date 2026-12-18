@@ -1,0 +1,16 @@
+<aside class="mmh-account-side">
+    <div class="mmh-avatar">
+        {% if current_user.image %}<img src="{{ current_user.image.url }}" alt="{{ current_user.full_name }}" id="preview-img">
+        {% else %}<span class="mmh-avatar-initial">{{ current_user.full_name|first|upper }}</span>{% endif %}
+    </div>
+    <h3>{{ current_user.full_name }}</h3>
+    <p class="email">{{ current_user.email }}</p>
+    <nav class="mmh-account-nav" aria-label="Account">
+        <a href="/user-profile" class="{% if active == 'profile' %}active{% endif %}"><i class="far fa-user"></i> My Profile</a>
+        <a href="/orders" class="{% if active == 'orders' %}active{% endif %}"><i class="far fa-box"></i> My Orders</a>
+        <a href="/addresses" class="{% if active == 'addresses' %}active{% endif %}"><i class="far fa-location-dot"></i> Addresses</a>
+        <a href="/wishlist" class="{% if active == 'wishlist' %}active{% endif %}"><i class="far fa-heart"></i> Wishlist <span class="count">{{ wishlist_count }}</span></a>
+        <a href="/cart"><i class="far fa-bag-shopping"></i> Cart <span class="count">{{ cart_count }}</span></a>
+        <a href="/logout"><i class="far fa-arrow-right-from-bracket"></i> Sign Out</a>
+    </nav>
+</aside>

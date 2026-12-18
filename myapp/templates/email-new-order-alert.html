@@ -1,0 +1,17 @@
+{% extends 'email-base.html' %}
+{% block content %}
+<div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#9a4a6b;padding-bottom:10px;">Store alert</div>
+<h1 class="mmh-h1" style="margin:0 0 14px;font-family:'Playfair Display',Georgia,serif;font-size:32px;line-height:1.15;font-weight:600;color:#3f2a38;">New order: &#8377;{{ order.grand_total|floatformat:"0g" }}</h1>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;">
+    <tr><td width="110" style="padding:3px 0;color:#6e5d67;">Customer</td><td style="padding:3px 0;color:#3f2a38;">{{ order.customer_name }}{% if order.is_guest %} <span style="display:inline-block;padding:1px 8px;border-radius:999px;background:#fdf3e2;color:#946318;font-size:12px;">Guest checkout</span>{% endif %}</td></tr>
+    <tr><td style="padding:3px 0;color:#6e5d67;">Email</td><td style="padding:3px 0;"><a href="mailto:{{ order.customer_email }}" style="color:#9a4a6b;">{{ order.customer_email }}</a></td></tr>
+    <tr><td style="padding:3px 0;color:#6e5d67;">Phone</td><td style="padding:3px 0;"><a href="tel:{{ order.customer_phone }}" style="color:#9a4a6b;">{{ order.customer_phone }}</a></td></tr>
+    <tr><td style="padding:3px 0;color:#6e5d67;">Placed</td><td style="padding:3px 0;color:#3f2a38;">{{ order.created_at|date:"d M Y, h:i A" }}</td></tr>
+</table>
+{% if admin_url %}{% include 'email-button.html' with url=admin_url label="Manage in Admin" %}{% endif %}
+<div style="clear:both;"></div>
+{% include 'email-order-summary.html' %}
+{% if order.order_notes %}<p style="margin:18px 0 0;font-size:14px;"><strong style="color:#3f2a38;font-weight:500;">Customer note:</strong> {{ order.order_notes }}</p>{% endif %}
+{% endblock %}
+{% block footer_help %}{% endblock %}
+{% block footer_note %}Sent to the store's order notification address.{% endblock %}

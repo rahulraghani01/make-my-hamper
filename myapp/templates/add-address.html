@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}{% if address %}Edit Address{% else %}Add Address{% endif %} | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% if address %}{% include 'page-head.html' with head_title="Edit Address" %}{% else %}{% include 'page-head.html' with head_title="Add a New Address" %}{% endif %}
+
+    <div class="container">
+        <div class="mmh-account">
+            {% include 'account-nav.html' with active='addresses' %}
+            <section>
+                <div class="mmh-card-box">
+                    <form method="post" action="{% if address %}/address/edit/{{ address.id }}{% else %}/addaddress{% endif %}" class="mmh-form" data-loading>
+                        {% csrf_token %}
+                        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                        {% include 'address-fields.html' %}
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="mmh-btn">Save Address</button>
+                            <a href="/addresses" class="mmh-btn mmh-btn-outline">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

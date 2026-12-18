@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% block title %}Page Not Found | {{ store_name }}{% endblock %}
+{% block extra_head %}<meta name="robots" content="noindex">{% endblock %}
+{% block main %}
+<main class="main mmh-404">
+    <section class="mmh-404-hero">
+        <div class="container">
+            <div class="mmh-404-grid">
+                <div class="mmh-404-art" aria-hidden="true">
+                    <span class="mmh-404-digit">4</span>
+                    <span class="mmh-404-basket">
+                        {% include 'logo-mark.html' with class='mmh-404-mark' %}
+                        <span class="mmh-404-shadow"></span>
+                    </span>
+                    <span class="mmh-404-digit">4</span>
+                    <i class="far fa-sparkles mmh-404-spark s1"></i>
+                    <i class="far fa-heart mmh-404-spark s2"></i>
+                    <i class="far fa-gift mmh-404-spark s3"></i>
+                </div>
+                <div class="mmh-404-copy">
+                    <span class="mmh-eyebrow">Error 404 &middot; Page not found</span>
+                    <h1>Oops! This hamper <em>wandered off</em></h1>
+                    <p>{{ message }}</p>
+                    {% if requested_path %}<p class="mmh-404-path"><i class="far fa-link-slash"></i> <code>{{ requested_path }}</code></p>{% endif %}
+                    <form action="/shop" method="get" role="search" class="mmh-404-search">
+                        <label for="nf-q" class="visually-hidden">Search hampers</label>
+                        <i class="far fa-magnifying-glass"></i>
+                        <input type="search" id="nf-q" name="q" value="{{ search_guess }}" placeholder="Search hampers, occasions or gifts..." maxlength="100" required>
+                        <button type="submit" class="mmh-btn">Search</button>
+                    </form>
+                    <div class="mmh-404-actions">
+                        <a href="/" class="mmh-btn"><i class="far fa-house"></i> Back to Home</a>
+                        <a href="/shop" class="mmh-btn mmh-btn-outline"><i class="far fa-bag-shopping"></i> Shop All Hampers</a>
+                        <a href="/build-hamper" class="mmh-link"><i class="far fa-wand-magic-sparkles"></i> Build your own</a>
+                    </div>
+                    {% if footer_occasions %}
+                    <div class="mmh-404-chips">
+                        <span>Popular:</span>
+                        {% for o in footer_occasions %}<a href="{{ o.url }}" class="mmh-404-chip">{{ o.name }}</a>{% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {% if suggestions %}
+    <section class="mmh-section mmh-404-suggest">
+        <div class="container">
+            <div class="mmh-heading">
+                <span class="mmh-eyebrow">While you're here</span>
+                <h2 class="mmh-title">You might <em>love these</em></h2>
+            </div>
+            <div class="mmh-product-grid">
+                {% for product in suggestions %}{% include 'product-card.html' %}{% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="mmh-404-help">
+        <div class="container">
+            <p><i class="far fa-headset"></i> Looking for an order? <a href="/track-order" class="mmh-link">Track it here</a> or <a href="/contact" class="mmh-link">contact us</a> and we'll help right away.</p>
+        </div>
+    </section>
+</main>
+{% endblock %}

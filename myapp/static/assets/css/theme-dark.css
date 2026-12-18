@@ -1,0 +1,179 @@
+/* ==========================================================================
+   Make My Hamper - dark theme
+   Active when <html data-theme="dark">. The toggle lives in the header and
+   the choice is saved in localStorage ("mmh-theme"); first visit follows the
+   device setting. Loaded last so it overrides style.css / hampers.css /
+   builder.css / hami.css.
+   ========================================================================== */
+
+/* theme toggle button (both themes) */
+.mmh-theme-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; }
+.mmh-theme-row svg { width: 17px; height: 17px; margin-right: 6px; color: var(--mmh-teal); }
+.mmh-theme-toggle .mmh-ico-sun { display: none; }
+[data-theme="dark"] .mmh-theme-toggle .mmh-ico-sun { display: inline-block; }
+[data-theme="dark"] .mmh-theme-toggle .mmh-ico-moon { display: none; }
+/* phones: the switch lives in the slide-out menu so the header keeps the cart */
+@media (max-width: 991px) { .mmh-topbar .mmh-theme-toggle { display: none; } }
+.mmh-theme-row {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  margin-top: 18px; padding: 12px 14px; border: 1px solid var(--mmh-line); border-radius: 12px;
+  background: var(--mmh-sand); color: var(--mmh-ink); font: 500 14px/1 var(--mmh-sans); cursor: pointer;
+}
+.mmh-theme-row .mmh-switch {
+  position: relative; width: 40px; height: 22px; border-radius: 999px; background: var(--mmh-line); transition: background .2s ease;
+}
+.mmh-theme-row .mmh-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s ease;
+}
+[data-theme="dark"] .mmh-theme-row .mmh-switch { background: var(--mmh-teal); }
+[data-theme="dark"] .mmh-theme-row .mmh-switch::after { transform: translateX(18px); }
+
+/* smooth switch, without animating the first paint */
+html.mmh-theme-anim, html.mmh-theme-anim *, html.mmh-theme-anim *::before, html.mmh-theme-anim *::after {
+  transition: background-color .3s ease, border-color .3s ease, color .3s ease !important;
+}
+
+/* light mode must say so explicitly: otherwise, on a device set to dark, the
+   browser draws checkboxes, scrollbars and inputs in its own dark style */
+:root, [data-theme="light"] { color-scheme: light; }
+
+/* ---------- palette ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --mmh-ink: #f4e8ef;          /* headings */
+  --mmh-text: #dccdd6;         /* body text */
+  --mmh-muted: #b09fab;        /* secondary text */
+  --mmh-teal: #d27a9e;         /* primary rose, lifted for dark backgrounds */
+  --mmh-teal-dark: #e394b4;    /* hover gets lighter in dark mode */
+  --mmh-teal-soft: #3b2431;
+  --mmh-blush: #2a2238;
+  --mmh-sand: #1d151b;         /* section background */
+  --mmh-cream: #2a1f28;        /* image / chip backgrounds */
+  --mmh-line: #3b2d37;         /* borders */
+  --mmh-gold: #e0b354;
+  --mmh-lavender: #b9a2e0;
+  --mmh-sale: #ef7a74;
+  --mmh-white: #151014;        /* page background */
+  --mmh-surface: #201820;      /* cards, panels, inputs */
+  --mmh-deep: #0d090c;         /* footer / dark bands */
+  --mmh-accent: #a84a73;       /* rose behind white text (5:1 contrast) */
+  --mmh-accent-hover: #b9577f;
+  --mmh-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  --mmh-shadow-hover: 0 16px 40px rgba(0, 0, 0, .5);
+
+  /* Bootstrap 5.3 */
+  --bs-body-bg: var(--mmh-white);
+  --bs-body-color: var(--mmh-text);
+  --bs-border-color: var(--mmh-line);
+  --bs-secondary-bg: var(--mmh-surface);
+  --bs-tertiary-bg: var(--mmh-sand);
+  --bs-emphasis-color: var(--mmh-ink);
+  --bs-heading-color: var(--mmh-ink);
+  --bs-link-color: var(--mmh-teal);
+  --bs-link-hover-color: var(--mmh-teal-dark);
+
+  /* template (style.css) variables */
+  --color-white: var(--mmh-surface);
+  --theme-bg-light: var(--mmh-sand);
+  --box-shadow: 0 0 40px 5px rgba(0, 0, 0, .3);
+  --box-shadow2: 0 0 15px rgba(0, 0, 0, .3);
+  --border-info-color: var(--mmh-line);
+  --border-info-color2: var(--mmh-line);
+  --border-white-color: rgba(255, 255, 255, .08);
+}
+
+[data-theme="dark"] body { background: var(--mmh-white); color: var(--mmh-text); }
+
+/* rose buttons: keep white text readable on the lifted rose */
+[data-theme="dark"] .mmh-btn, [data-theme="dark"] .theme-btn { border-color: var(--mmh-accent); }
+[data-theme="dark"] .mmh-btn:hover, [data-theme="dark"] .theme-btn:hover { border-color: var(--mmh-accent-hover); }
+[data-theme="dark"] .mmh-btn-outline { background: transparent; color: var(--mmh-ink); border-color: var(--mmh-muted); }
+[data-theme="dark"] .mmh-btn-outline:hover { background: var(--mmh-ink); border-color: var(--mmh-ink); color: #151014; }
+[data-theme="dark"] .mmh-btn-light { background: var(--mmh-surface); color: var(--mmh-ink); border-color: var(--mmh-line); }
+
+/* frosted buttons that sit on product photos */
+[data-theme="dark"] .mmh-wish-btn,
+[data-theme="dark"] .mmh-gallery-arrow,
+[data-theme="dark"] .mmh-gallery-expand,
+[data-theme="dark"] .bh-box-kind,
+[data-theme="dark"] .bh-fit { background: rgba(21, 16, 20, .86) !important; color: var(--mmh-ink); }
+[data-theme="dark"] .bh-fit { color: #8fdcaf !important; }
+
+/* inputs & forms (template + Bootstrap) */
+[data-theme="dark"] input:not([type=checkbox]):not([type=radio]):not([type=range]),
+[data-theme="dark"] select, [data-theme="dark"] textarea,
+[data-theme="dark"] .form-control, [data-theme="dark"] .form-select {
+  background-color: var(--mmh-surface); color: var(--mmh-ink); border-color: var(--mmh-line);
+}
+[data-theme="dark"] .form-control:focus, [data-theme="dark"] .form-select:focus,
+[data-theme="dark"] input:focus, [data-theme="dark"] textarea:focus, [data-theme="dark"] select:focus {
+  background-color: var(--mmh-surface); color: var(--mmh-ink); border-color: var(--mmh-teal);
+}
+[data-theme="dark"] ::placeholder { color: #8d7c88 !important; opacity: 1; }
+[data-theme="dark"] .search-popup .form-control { background: transparent; border-bottom-color: var(--mmh-muted); }
+[data-theme="dark"] input:-webkit-autofill { -webkit-box-shadow: 0 0 0 40px var(--mmh-surface) inset !important; -webkit-text-fill-color: var(--mmh-ink) !important; }
+
+/* Bootstrap pieces */
+[data-theme="dark"] .dropdown-menu { background: var(--mmh-surface); border-color: var(--mmh-line); }
+[data-theme="dark"] .dropdown-item { color: var(--mmh-text); }
+[data-theme="dark"] .dropdown-item:hover, [data-theme="dark"] .dropdown-item:focus { background: var(--mmh-cream); color: var(--mmh-ink); }
+[data-theme="dark"] .offcanvas { background: var(--mmh-white); color: var(--mmh-text); }
+[data-theme="dark"] .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+[data-theme="dark"] .modal-content { background: var(--mmh-surface); color: var(--mmh-text); }
+[data-theme="dark"] .table { --bs-table-bg: transparent; --bs-table-color: var(--mmh-text); }
+
+/* images: soften very bright photos slightly */
+[data-theme="dark"] img:not(.mmh-no-dim) { filter: brightness(.92); }
+
+/* footer & dark bands */
+[data-theme="dark"] .mmh-footer { border-top: 1px solid var(--mmh-line); }
+
+/* badges, status pills, selected cards */
+[data-theme="dark"] .mmh-badge.sale { background: #b3403a; }
+[data-theme="dark"] .mmh-pdp-price .off { background: rgba(239, 122, 116, .14); }
+[data-theme="dark"] .mmh-status.confirmed, [data-theme="dark"] .mmh-status.processing { background: rgba(185, 162, 224, .16); color: #cdbbee; }
+[data-theme="dark"] .mmh-status.shipped { background: rgba(224, 179, 84, .15); color: #ecc777; }
+[data-theme="dark"] .mmh-status.delivered, [data-theme="dark"] .mmh-status.paid { background: rgba(210, 122, 158, .16); color: #eaa7c3; }
+[data-theme="dark"] .mmh-status.cancelled, [data-theme="dark"] .mmh-status.failed { background: rgba(239, 122, 116, .15); color: #f39893; }
+[data-theme="dark"] .mmh-radio-card input:checked + .mmh-address,
+[data-theme="dark"] .mmh-radio-card input:checked + .mmh-pay-option { background: var(--mmh-teal-soft); }
+[data-theme="dark"] .mmh-warning { background: rgba(239, 122, 116, .14); }
+[data-theme="dark"] .hami-msg.error .hami-bubble { background: rgba(239, 122, 116, .14); border-color: rgba(239, 122, 116, .35); }
+[data-theme="dark"] .mmh-stars .far, [data-theme="dark"] .mmh-rating-input label { color: #5a4652; }
+[data-theme="dark"] .bh-box-btn:hover:not(:disabled) { border-color: var(--mmh-teal); }
+[data-theme="dark"] .bh-capacity.is-full .bh-capacity-text::after { color: var(--mmh-gold); }
+
+/* homepage hero: dark fade over the photo so the light headline reads */
+[data-theme="dark"] .mmh-hero-media::after {
+  background: linear-gradient(90deg, rgba(21, 16, 20, .96) 0%, rgba(21, 16, 20, .86) 38%, rgba(21, 16, 20, .15) 72%, rgba(21, 16, 20, 0) 100%);
+}
+@media (max-width: 767px) {
+  [data-theme="dark"] .mmh-hero-media::after { background: linear-gradient(180deg, rgba(21, 16, 20, .55) 0%, rgba(21, 16, 20, .9) 60%); }
+}
+[data-theme="dark"] .mmh-hero-arrow { background: rgba(32, 24, 32, .75); border-color: var(--mmh-line); color: var(--mmh-ink); }
+[data-theme="dark"] .mmh-hero-arrow:hover { background: var(--mmh-accent); border-color: var(--mmh-accent); color: #fff; }
+
+/* header placement: [Build Your Hamper]  moon | account  cart */
+.mmh-topbar .mmh-theme-toggle { position: relative; margin-right: 9px; }
+.mmh-topbar .mmh-theme-toggle::after {
+  content: ""; position: absolute; right: -6px; top: 50%; width: 1px; height: 20px; margin-top: -10px; background: var(--mmh-line);
+}
+.mmh-topbar .mmh-theme-toggle svg { width: 20px; height: 20px; stroke-width: 2; }
+
+/* logo mark in dark mode */
+[data-theme="dark"] .mmh-mark { --mk-basket: #b4567f; --mk-rim: #d27a9e; --mk-handle: #d27a9e; --mk-gift: #9c80cf; --mk-cap: #f4e8ef; --mk-heart: #ff8db5; --mk-spark: #e0b354; }
+[data-theme="dark"] .mmh-logo-words b { color: #e394b4; }
+
+/* 404 page */
+[data-theme="dark"] .mmh-404-hero { background: radial-gradient(900px 420px at 15% 20%, rgba(214, 120, 160, .12) 0%, transparent 60%),
+  radial-gradient(700px 380px at 90% 80%, rgba(160, 120, 200, .10) 0%, transparent 60%), var(--mmh-sand); }
+[data-theme="dark"] .mmh-404-shadow { background: rgba(0, 0, 0, .45); }
+[data-theme="dark"] .mmh-404-digit { text-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
+
+/* coupons */
+[data-theme="dark"] .mmh-coupon-msg.is-error { color: #ff8fa3; }
+[data-theme="dark"] .mmh-coupon-msg.is-ok, [data-theme="dark"] .mmh-you-save, [data-theme="dark"] .mmh-coupon-applied > i { color: #7fd8a4; }
+[data-theme="dark"] .mmh-coupon-applied { background: rgba(127, 216, 164, .08); border-color: rgba(127, 216, 164, .35); }
+[data-theme="dark"] .mmh-you-save { background: rgba(127, 216, 164, .08); }
+[data-theme="dark"] .mmh-coupon-tag { background: var(--mmh-accent); }

@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block title %}My Wishlist | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="My Wishlist" head_subtitle="Hampers you've saved for later." %}
+
+    <div class="container">
+        <div class="mmh-account{% if guest %} is-guest{% endif %}">
+            {% if not guest %}{% include 'account-nav.html' with active='wishlist' %}{% endif %}
+            <section>
+                {% if guest and wishlist_items %}
+                <div class="mmh-guest-banner">
+                    <i class="far fa-heart"></i>
+                    <div><strong>Saved on this device</strong>
+                        <span><a href="/login?next=/wishlist" class="mmh-link">Sign in</a> or <a href="/signup?next=/wishlist" class="mmh-link">create an account</a> to keep your wishlist on all your devices.</span></div>
+                </div>
+                {% endif %}
+                {% if wishlist_items %}
+                <div class="mmh-card-box">
+                    <table class="mmh-table">
+                        <thead><tr><th>Hamper</th><th class="hide-sm">Price</th><th class="hide-sm">Stock</th><th class="num">Actions</th></tr></thead>
+                        <tbody>
+                        {% for item in wishlist_items %}
+                        <tr>
+                            <td>
+                                <a href="{{ item.product.url }}" class="prod">
+                                    <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}">
+                                    <span><strong style="color:var(--mmh-ink);font-weight:500;">{{ item.product.name }}</strong>
+                                    <span class="d-block d-md-none" style="font-size:13px;">&#8377;{{ item.product.selling_price|floatformat:"0g" }}</span></span>
+                                </a>
+                            </td>
+                            <td class="hide-sm">
+                                <div class="mmh-price" style="margin:0;">
+                                    <span class="now" style="font-size:15px;">&#8377;{{ item.product.selling_price|floatformat:"0g" }}</span>
+                                    {% if item.product.discount_percent %}<del>&#8377;{{ item.product.original_price|floatformat:"0g" }}</del>{% endif %}
+                                </div>
+                            </td>
+                            <td class="hide-sm">{% if item.product.in_stock %}<span class="mmh-status delivered">In stock</span>{% else %}<span class="mmh-status cancelled">Out of stock</span>{% endif %}</td>
+                            <td class="num">
+                                <div class="d-flex justify-content-end align-items-center gap-3 flex-wrap">
+                                    {% if item.product.in_stock %}
+                                    <form method="post" action="/wishlist/move-to-cart/{{ item.id }}" class="m-0">
+                                        {% csrf_token %}
+                                        <button type="submit" class="mmh-btn mmh-btn-sm">Move to Cart</button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="post" action="/wishlist/remove/{{ item.id }}" class="m-0">
+                                        {% csrf_token %}
+                                        <button type="submit" class="mmh-link-btn" aria-label="Remove {{ item.product.name }}"><i class="far fa-trash-can"></i> Remove</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="mmh-empty">
+                    <div class="mmh-empty-icon"><i class="far fa-heart"></i></div>
+                    <h2>Your wishlist is empty</h2>
+                    <p>Tap the heart on any hamper to save it here for later.</p>
+                    <a href="/shop" class="mmh-btn">Discover Hampers</a>
+                </div>
+                {% endif %}
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,392 @@
+{% extends 'base.html' %}
+{% block main %}
+<main class="main">
+
+    <!-- 1. hero carousel -->
+    <section class="mmh-hero mmh-hero-slider" data-hero aria-roledescription="carousel" aria-label="Featured gifting">
+        <div class="mmh-hero-slides" aria-live="off">
+
+            <div class="mmh-hero-slide is-active" role="group" aria-roledescription="slide" aria-label="1 of 4">
+                <div class="mmh-hero-media">
+                    <img src="/static/assets/img/hampers/hero-main.jpg" alt="A gift hamper wrapped with a satin ribbon and fresh flowers" fetchpriority="high">
+                </div>
+                <div class="container">
+                    <div class="mmh-hero-content">
+                        <span class="mmh-eyebrow">Gift hampers for every celebration</span>
+                        <h1 class="mmh-hero-title">Make Every Moment a Little More <em>Special</em></h1>
+                        <p>Discover thoughtfully curated hampers made to celebrate the people and moments that matter.</p>
+                        <div class="mmh-hero-actions">
+                            <a href="/shop" class="mmh-btn">Shop Now</a>
+                            <a href="/collections" class="mmh-btn mmh-btn-outline">Explore Collections</a>
+                        </div>
+                        <div class="mmh-hero-points">
+                            <span><i class="far fa-gift"></i>Gift-wrapped with care</span>
+                            <span><i class="far fa-pen-nib"></i>Personal message cards</span>
+                            <span><i class="far fa-truck"></i>Delivery across India</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mmh-hero-slide" role="group" aria-roledescription="slide" aria-label="2 of 4">
+                <div class="mmh-hero-media">
+                    <img src="/static/assets/img/hampers/hero-gift-hands.jpg" alt="Hands holding a small gift box tied with a red ribbon" loading="lazy">
+                </div>
+                <div class="container">
+                    <div class="mmh-hero-content">
+                        <span class="mmh-eyebrow">Personalised gifting</span>
+                        <h2 class="mmh-hero-title">Say It With a Hamper That&rsquo;s <em>Theirs</em></h2>
+                        <p>Add your own words on a keepsake card and pick the treats they love most.</p>
+                        <div class="mmh-hero-actions">
+                            <a href="{% if personalized_type %}{{ personalized_type.url }}{% else %}/shop{% endif %}" class="mmh-btn">Personalise a Hamper</a>
+                            <a href="/hamper-types" class="mmh-btn mmh-btn-outline">Hamper Types</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mmh-hero-slide" role="group" aria-roledescription="slide" aria-label="3 of 4">
+                <div class="mmh-hero-media">
+                    <img src="/static/assets/img/hampers/hero-pastel-boxes.jpg" alt="Pastel gift boxes with pink ribbons, a blank gift tag and roses" loading="lazy">
+                </div>
+                <div class="container">
+                    <div class="mmh-hero-content">
+                        <span class="mmh-eyebrow">Birthdays &middot; Anniversaries &middot; Festivals</span>
+                        <h2 class="mmh-hero-title">A Hamper for Every <em>Occasion</em></h2>
+                        <p>From first birthdays to golden anniversaries, find a hamper made for the moment.</p>
+                        <div class="mmh-hero-actions">
+                            <a href="/occasion" class="mmh-btn">Shop by Occasion</a>
+                            <a href="/collection/trending" class="mmh-btn mmh-btn-outline">Trending Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mmh-hero-slide" role="group" aria-roledescription="slide" aria-label="4 of 4">
+                <div class="mmh-hero-media">
+                    <img src="/static/assets/img/hampers/hero-celebration.jpg" alt="Pink gift box with ribbons, a love letter and carnations" loading="lazy">
+                </div>
+                <div class="container">
+                    <div class="mmh-hero-content">
+                        <span class="mmh-eyebrow">Best deals</span>
+                        <h2 class="mmh-hero-title">Beautiful Gifting That Fits Your <em>Budget</em></h2>
+                        <p>Curated hampers at every price, all gift-wrapped and ready to delight.</p>
+                        <div class="mmh-hero-actions">
+                            <a href="/collection/best-deal" class="mmh-btn">Shop Best Deals</a>
+                            <a href="/shop" class="mmh-btn mmh-btn-outline">All Hampers</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mmh-hero-controls">
+            <div class="container">
+                <div class="mmh-hero-nav">
+                    <button type="button" class="mmh-hero-arrow" data-hero-step="-1" aria-label="Previous slide"><i class="far fa-arrow-left"></i></button>
+                    <div class="mmh-hero-dots" role="tablist" aria-label="Choose slide">
+                        {% for n in "1234" %}<button type="button" role="tab" class="mmh-hero-dot{% if forloop.first %} is-active{% endif %}" data-hero-go="{{ forloop.counter0 }}" aria-label="Slide {{ n }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"><span></span></button>{% endfor %}
+                    </div>
+                    <button type="button" class="mmh-hero-arrow" data-hero-step="1" aria-label="Next slide"><i class="far fa-arrow-right"></i></button>
+                    <button type="button" class="mmh-hero-arrow mmh-hero-pause" data-hero-pause aria-label="Pause slideshow"><i class="far fa-pause"></i></button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 1b. category marquee -->
+    {% if marquee_types or marquee_occasions %}
+    <section class="mmh-marquee" aria-label="Shop by category">
+        {% include "marquee-row.html" with items=marquee_types reverse=False %}
+        {% include "marquee-row.html" with items=marquee_occasions reverse=True %}
+    </section>
+    {% endif %}
+
+    <!-- 2. shop by occasion -->
+    {% if home_occasions %}
+    <section class="mmh-section">
+        <div class="container">
+            <div class="mmh-heading">
+                <span class="mmh-eyebrow">Shop by Occasion</span>
+                <h2 class="mmh-title">Find the Perfect Gift for Every <em>Occasion</em></h2>
+            </div>
+            <div class="mmh-cat-grid">
+                {% for item in home_occasions %}
+                <a href="{{ item.url }}" class="mmh-cat-card">
+                    <div class="mmh-cat-img">
+                        {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }} hampers" loading="lazy">
+                        {% else %}<span class="mmh-cat-fallback"><i class="far fa-gift"></i></span>{% endif %}
+                    </div>
+                    <h3>{{ item.name }}</h3>
+                    <span>Shop now</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 3. shop by hamper type -->
+    {% if home_hamper_types %}
+    <section class="mmh-section alt">
+        <div class="container">
+            <div class="mmh-heading-row">
+                <div class="mmh-heading left">
+                    <span class="mmh-eyebrow">Types of Hamper</span>
+                    <h2 class="mmh-title">Explore Our <em>Hampers</em></h2>
+                </div>
+                <a href="/hamper-types" class="mmh-link">View all hamper types</a>
+            </div>
+            <div class="mmh-tile-grid">
+                {% for item in home_hamper_types %}
+                <a href="{{ item.url }}" class="mmh-tile landscape">
+                    {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy">{% endif %}
+                    <div class="mmh-tile-body">
+                        <h3>{{ item.name }}</h3>
+                        {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+                        <span class="mmh-tile-cta">Explore</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 4. trending -->
+    <section class="mmh-section">
+        <div class="container">
+            <div class="mmh-heading-row">
+                <div class="mmh-heading left">
+                    <span class="mmh-eyebrow">Trending</span>
+                    <h2 class="mmh-title">Trending <em>Now</em></h2>
+                    <p class="mmh-subtitle">The hampers everyone is loving right now.</p>
+                </div>
+                <a href="/collection/trending" class="mmh-link">Shop all trending</a>
+            </div>
+            {% if trending_products %}
+            <div class="mmh-product-grid">
+                {% for product in trending_products %}{% include 'product-card.html' %}{% endfor %}
+            </div>
+            {% else %}
+            <div class="mmh-empty">
+                <div class="mmh-empty-icon"><i class="far fa-gift"></i></div>
+                <h3>New hampers are on their way</h3>
+                <p>Our gifting team is putting the finishing touches on fresh hampers. Check back soon.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- 4b. hamper packing video -->
+    <section class="mmh-video-band{% if home_video %} has-video{% endif %}" data-video-band aria-labelledby="packing-title">
+        <div class="mmh-video-media">
+            {% if home_video %}
+            <video class="mmh-video-bg" muted loop playsinline preload="metadata" poster="/static/assets/img/hampers/video-poster.jpg" aria-hidden="true" data-video>
+                <source src="{{ home_video }}" type="{% if home_video|lower|slice:'-5:' == '.webm' %}video/webm{% else %}video/mp4{% endif %}">
+            </video>
+            {% else %}
+            <img class="mmh-video-bg" src="/static/assets/img/hampers/video-poster.jpg" alt="" loading="lazy">
+            {% endif %}
+        </div>
+        <div class="container">
+            <div class="mmh-video-content">
+                <span class="mmh-eyebrow">Packed by hand, in our studio</span>
+                <h2 id="packing-title">Every Hamper Is Wrapped With <em>Love</em></h2>
+                <p>We hand-pick every treat, nestle it in soft filling, tie each ribbon by hand and tuck in your message &ndash; so the moment they open it feels as special as the gift.</p>
+                <ul class="mmh-video-steps">
+                    <li><strong>01</strong><span>Curated</span></li>
+                    <li><strong>02</strong><span>Hand-packed</span></li>
+                    <li><strong>03</strong><span>Gift-wrapped</span></li>
+                    <li><strong>04</strong><span>Delivered</span></li>
+                </ul>
+                <div class="mmh-hero-actions">
+                    <a href="/shop" class="mmh-btn mmh-btn-light">Find Their Hamper</a>
+                    <a href="/about" class="mmh-btn mmh-btn-ghost">Our Story</a>
+                </div>
+            </div>
+        </div>
+        {% if home_video %}
+        <button type="button" class="mmh-video-toggle" data-video-toggle aria-label="Pause background video"><i class="far fa-pause"></i></button>
+        {% endif %}
+    </section>
+
+    <!-- 5. shop by relationship -->
+    {% if home_recipients %}
+    <section class="mmh-section alt">
+        <div class="container">
+            <div class="mmh-heading">
+                <span class="mmh-eyebrow">Gift For</span>
+                <h2 class="mmh-title">Who Are You <em>Celebrating?</em></h2>
+            </div>
+            <div class="mmh-tile-grid six">
+                {% for item in home_recipients %}
+                <a href="{{ item.url }}" class="mmh-person-card">
+                    <div class="mmh-tile">
+                        {% if item.image %}<img src="{{ item.image.url }}" alt="Gift hampers {{ item.label|lower }}" loading="lazy">{% endif %}
+                    </div>
+                    <h3>{{ item.label }}</h3>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 6. special collections -->
+    {% if home_collections %}
+    <section class="mmh-section">
+        <div class="container">
+            <div class="mmh-heading">
+                <span class="mmh-eyebrow">Gift Collections</span>
+                <h2 class="mmh-title">Collections Made for <em>You</em></h2>
+            </div>
+            <div class="mmh-tile-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+                {% for item in home_collections %}
+                <a href="{{ item.url }}" class="mmh-tile">
+                    {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy">{% endif %}
+                    <div class="mmh-tile-body">
+                        <h3>{% if item.slug == 'trending' %}Trending Hampers{% elif item.slug == 'best-deal' %}Best Deals{% else %}{{ item.name }}{% endif %}</h3>
+                        {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+                        <span class="mmh-tile-cta">Shop collection</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 7. budget -->
+    {% if budget_collections %}
+    <section class="mmh-section-sm alt">
+        <div class="container">
+            <div class="mmh-heading">
+                <span class="mmh-eyebrow">Shop by Budget</span>
+                <h2 class="mmh-title">Gifting That Fits Your <em>Budget</em></h2>
+            </div>
+            <div class="mmh-budget-grid">
+                {% for item in budget_collections %}
+                <a href="{{ item.url }}" class="mmh-budget-card">
+                    <small>Gifts under</small>
+                    <strong>&#8377;{{ item.max_price|floatformat:"0g" }}</strong>
+                    <span>{% if item.product_count %}{{ item.product_count }} hamper{{ item.product_count|pluralize }}{% else %}Coming soon{% endif %}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- 8. personalised gifting -->
+    <section class="mmh-section">
+        <div class="container">
+            <div class="mmh-feature">
+                <div class="mmh-feature-media">
+                    <img src="/static/assets/img/hampers/personalized-banner.jpg" alt="Gift boxes wrapped in pastel paper with satin ribbons" loading="lazy">
+                </div>
+                <div class="mmh-feature-body">
+                    <span class="mmh-eyebrow">Personalised Gifting</span>
+                    <h2>Add a Personal Touch to Every Gift</h2>
+                    <p>Make your gift unforgettable with personalized messages and thoughtfully selected surprises.</p>
+                    <ul class="mmh-feature-list">
+                        <li><i class="far fa-pen-nib"></i>Your own message on a keepsake card</li>
+                        <li><i class="far fa-ribbon"></i>Choice of wrapping and ribbon colour</li>
+                        <li><i class="far fa-hand-holding-heart"></i>Custom hampers for events and corporate gifting</li>
+                    </ul>
+                    <div><a href="{% if personalized_type %}{{ personalized_type.url }}{% else %}/shop{% endif %}" class="mmh-btn">Explore Personalized Hampers</a></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. why choose us -->
+    <section class="mmh-section alt">
+        <div class="container">
+            <div class="mmh-heading">
+                <span class="mmh-eyebrow">The Make My Hamper Promise</span>
+                <h2 class="mmh-title">Why Choose <em>Us?</em></h2>
+            </div>
+            <div class="mmh-why-grid">
+                <div class="mmh-why">
+                    <span class="mmh-why-icon"><i class="far fa-wand-magic-sparkles"></i></span>
+                    <h3>Thoughtfully Curated Hampers</h3>
+                    <p>Every hamper is planned around the person and the moment you're celebrating.</p>
+                </div>
+                <div class="mmh-why">
+                    <span class="mmh-why-icon"><i class="far fa-gem"></i></span>
+                    <h3>Premium Quality Products</h3>
+                    <p>Carefully chosen treats and keepsakes, quality-checked before packing.</p>
+                </div>
+                <div class="mmh-why">
+                    <span class="mmh-why-icon"><i class="far fa-gift"></i></span>
+                    <h3>Beautiful Gift Packaging</h3>
+                    <p>Elegant boxes, soft wrapping and ribbons - ready to impress on arrival.</p>
+                </div>
+                <div class="mmh-why">
+                    <span class="mmh-why-icon"><i class="far fa-pen-nib"></i></span>
+                    <h3>Personalized Gifting</h3>
+                    <p>Add your words and make every hamper uniquely theirs.</p>
+                </div>
+                <div class="mmh-why">
+                    <span class="mmh-why-icon"><i class="far fa-truck-fast"></i></span>
+                    <h3>Reliable Delivery</h3>
+                    <p>Securely packed and tracked from our studio to their doorstep.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 10. testimonials -->
+    <section class="mmh-section">
+        <div class="container">
+            <div class="mmh-heading">
+                <span class="mmh-eyebrow">Testimonials</span>
+                <h2 class="mmh-title">Love Shared by Our <em>Customers</em></h2>
+            </div>
+            {% if testimonials %}
+            <div class="mmh-testimonials">
+                {% for review in testimonials %}
+                <div class="mmh-quote">
+                    <div class="mmh-stars" aria-label="{{ review.rating }} out of 5 stars">
+                        {% for i in "12345" %}<i class="{% if forloop.counter <= review.rating %}fas{% else %}far{% endif %} fa-star"></i>{% endfor %}
+                    </div>
+                    <blockquote>&ldquo;{{ review.comment|truncatechars:220 }}&rdquo;</blockquote>
+                    <footer><strong>{{ review.user.full_name }}</strong>on <a href="{{ review.product.url }}">{{ review.product.name }}</a></footer>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="mmh-empty" style="padding-top: 10px;">
+                <div class="mmh-empty-icon"><i class="far fa-heart"></i></div>
+                <p>Reviews from our customers will appear here. Ordered a hamper from us? Share your experience on the hamper's page.</p>
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- 11. newsletter -->
+    <section class="mmh-section" style="padding-top: 0;">
+        <div class="container">
+            <div class="mmh-newsletter">
+                <div class="mmh-newsletter-media">
+                    <img src="/static/assets/img/hampers/newsletter.jpg" alt="Stack of wrapped gift boxes" loading="lazy">
+                </div>
+                <div class="mmh-newsletter-body">
+                    <span class="mmh-eyebrow">Newsletter</span>
+                    <h2 class="mmh-title">A Little More Love in Your Inbox</h2>
+                    <p>Subscribe to discover new collections, special offers, and gifting inspiration.</p>
+                    <form class="mmh-inline-form" method="post" action="/newsletter/subscribe" data-loading>
+                        {% csrf_token %}<div class="mmh-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+                        <label for="newsletter-email" class="visually-hidden">Email address</label>
+                        <input type="email" id="newsletter-email" name="email" placeholder="Your email address" required maxlength="254">
+                        <button type="submit" class="mmh-btn">Subscribe</button>
+                    </form>
+                    <p class="mmh-fineprint">No spam - only gifting ideas worth opening. Unsubscribe anytime.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</main>
+{% endblock %}

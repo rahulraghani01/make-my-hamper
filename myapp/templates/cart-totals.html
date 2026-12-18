@@ -1,0 +1,6 @@
+<div class="mmh-summary-row"><span>Subtotal{% if page != "checkout" %} ({{ cart.count }} item{{ cart.count|pluralize }}){% endif %}</span><span>&#8377;{{ cart.subtotal|floatformat:"2g" }}</span></div>
+{% if cart.discount %}<div class="mmh-summary-row saving"><span>Discount</span><span>&minus; &#8377;{{ cart.discount|floatformat:"2g" }}</span></div>{% endif %}
+<div class="mmh-summary-row"><span>Delivery</span><span>{% if cart.shipping %}&#8377;{{ cart.shipping|floatformat:"2g" }}{% else %}Free{% endif %}</span></div>
+{% if cart.coupon %}<div class="mmh-summary-row saving mmh-coupon-row"><span><i class="far fa-ticket"></i> Coupon <b>{{ cart.coupon.code }}</b></span><span>&minus; &#8377;{{ cart.coupon_discount|floatformat:"2g" }}</span></div>{% endif %}
+<div class="mmh-summary-row total"><span>{% if page == "checkout" %}Total payable{% else %}Total{% endif %}</span><span>&#8377;{{ cart.grand_total|floatformat:"2g" }}</span></div>
+{% if cart.coupon_discount or cart.discount %}<div class="mmh-you-save"><i class="far fa-badge-percent"></i> You save &#8377;{{ cart.discount|add:cart.coupon_discount|floatformat:"0g" }} on this order</div>{% endif %}

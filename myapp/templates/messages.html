@@ -1,0 +1,26 @@
+<div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+<script>
+    function showNotification(message, level) {
+        var container = document.getElementById('toastContainer');
+        var toast = document.createElement('div');
+        var kind = (level || '').indexOf('error') > -1 ? 'error' : ((level || '').indexOf('info') > -1 || (level || '').indexOf('warning') > -1 ? 'info' : 'success');
+        var icon = kind === 'error' ? 'fa-circle-exclamation' : (kind === 'info' ? 'fa-circle-info' : 'fa-circle-check');
+        toast.className = 'mmh-toast ' + kind;
+        toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+        toast.innerHTML = '<i class="far ' + icon + '"></i><span></span><button type="button" aria-label="Dismiss"><i class="far fa-xmark"></i></button>';
+        toast.querySelector('span').textContent = message;
+        toast.querySelector('button').addEventListener('click', function () { toast.remove(); });
+        container.appendChild(toast);
+        setTimeout(function () { toast.classList.add('show'); }, 50);
+        setTimeout(function () {
+            toast.classList.remove('show');
+            setTimeout(function () { toast.remove(); }, 400);
+        }, kind === 'error' ? 6000 : 4000);
+    }
+</script>
+{% if messages %}
+<script>
+    {% for msg in messages %}showNotification("{{ msg|escapejs }}", "{{ msg.tags|escapejs }}");
+    {% endfor %}
+</script>
+{% endif %}

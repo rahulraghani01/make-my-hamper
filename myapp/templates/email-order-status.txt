@@ -1,0 +1,18 @@
+{% autoescape off %}Hi {{ first_name }},
+
+{{ headline }}.
+{{ status_message }}{% if order.status == "cancelled" %}{% if order.payment_status == "paid" or order.payment_status == "refunded" %}
+The amount you paid online will be refunded to your original payment method within 5-7 business days.{% endif %}{% endif %}
+
+Order:         {{ order.order_number }}
+Status:        {{ order.get_status_display }}
+Order total:   Rs. {{ order.grand_total|floatformat:"2g" }}
+Delivering to: {{ order.shipping_name }}, {{ order.shipping_address }}
+{% if order_url %}
+Track your order: {{ order_url }}
+{% endif %}{% if store_contact.email or store_contact.phone %}
+Questions? Reach us at {% if store_contact.email %}{{ store_contact.email }}{% endif %}{% if store_contact.email and store_contact.phone %} or {% endif %}{% if store_contact.phone %}{{ store_contact.phone }}{% endif %}.
+{% endif %}
+Warm regards,
+Team {{ store_name }}
+{% endautoescape %}

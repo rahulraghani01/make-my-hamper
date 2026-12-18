@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block body_class %}page-auth{% endblock %}
+{% block title %}Sign In | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main" style="background:var(--mmh-sand);">
+    <div class="container">
+        <div class="mmh-auth-wrap">
+            <div class="mmh-auth-card">
+                <h1>Welcome back</h1>
+                <p>Sign in to track orders, save hampers and check out faster.</p>
+
+                <!-- two ways to sign in (links work without JavaScript; hampers.js switches in place) -->
+                <div class="mmh-seg" role="tablist" aria-label="Sign-in method" data-auth-tabs>
+                    <a href="/login{% if next %}?next={{ next|urlencode }}{% endif %}" role="tab" id="tab-password" aria-controls="panel-password"
+                       aria-selected="{% if mode == 'password' %}true{% else %}false{% endif %}" data-tab="password">
+                        <i class="far fa-key" aria-hidden="true"></i> Password
+                    </a>
+                    <a href="/login?mode=code{% if next %}&next={{ next|urlencode }}{% endif %}" role="tab" id="tab-code" aria-controls="panel-code"
+                       aria-selected="{% if mode == 'code' %}true{% else %}false{% endif %}" data-tab="code">
+                        <i class="far fa-envelope" aria-hidden="true"></i> Email code
+                    </a>
+                </div>
+
+                <form method="post" action="/verifyuser" class="mmh-form" data-loading id="panel-password" role="tabpanel" aria-labelledby="tab-password"{% if mode != 'password' %} hidden{% endif %}>
+                    {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                    <div class="mmh-field">
+                        <label for="email">Email address</label>
+                        <input type="email" id="email" name="email" value="{{ email }}" class="form-control" autocomplete="email" maxlength="254" required{% if mode == 'password' and not email %} autofocus{% endif %}>
+                    </div>
+                    <div class="mmh-field">
+                        <div class="d-flex justify-content-between"><label for="password">Password</label><a href="/forgot-password" class="mmh-link" style="font-size:12.5px;height:fit-content;">Forgot password?</a></div>
+                        <input type="password" id="password" name="password" class="form-control" autocomplete="current-password" required{% if mode == 'password' and email %} autofocus{% endif %}>
+                    </div>
+                    <button type="submit" class="mmh-btn mmh-btn-block">Sign In</button>
+                </form>
+
+                <form method="post" action="/login/code" class="mmh-form" data-loading id="panel-code" role="tabpanel" aria-labelledby="tab-code"{% if mode != 'code' %} hidden{% endif %}>
+                    {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                    <div class="mmh-field">
+                        <label for="code-email">Email address</label>
+                        <input type="email" id="code-email" name="email" value="{{ email }}" class="form-control" autocomplete="email" maxlength="254" required{% if mode == 'code' %} autofocus{% endif %}>
+                    </div>
+                    <div class="mmh-otp-note">
+                        <i class="far fa-wand-magic-sparkles" aria-hidden="true"></i>
+                        <span>No password needed. We'll email you a <strong>6-digit code</strong> to sign in.</span>
+                    </div>
+                    <button type="submit" class="mmh-btn mmh-btn-block"><i class="far fa-paper-plane" aria-hidden="true"></i> Email Me a Code</button>
+                </form>
+
+                <div class="mmh-auth-foot">New to Make My Hamper? <a href="/signup{% if next %}?next={{ next|urlencode }}{% endif %}" class="mmh-link">Create an account</a></div>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}My Profile | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="My Account" %}
+
+    <div class="container">
+        <div class="mmh-account">
+            {% include 'account-nav.html' with active='profile' %}
+            <section>
+                <div class="mmh-stat-row">
+                    <a href="/orders" class="mmh-stat"><strong>{{ order_count }}</strong><span>Orders</span></a>
+                    <a href="/wishlist" class="mmh-stat"><strong>{{ wishlist_count }}</strong><span>Saved hampers</span></a>
+                    <a href="/addresses" class="mmh-stat"><strong>{{ address_count }}</strong><span>Saved addresses</span></a>
+                </div>
+
+                {% if recent_orders %}
+                <div class="mmh-card-box">
+                    <div class="d-flex justify-content-between align-items-center mb-3"><h3 class="mb-0">Recent Orders</h3><a href="/orders" class="mmh-link" style="font-size:13px;">View all</a></div>
+                    <table class="mmh-table">
+                        <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td><a href="/orders/{{ order.order_number }}" style="font-weight:500;">{{ order.order_number }}</a><div style="font-size:12.5px;color:var(--mmh-muted);">{{ order.created_at|date:"d M Y" }}</div></td>
+                            <td><span class="mmh-status {{ order.status }}">{{ order.get_status_display }}</span></td>
+                            <td class="num">&#8377;{{ order.grand_total|floatformat:"2g" }}</td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+
+                <div class="mmh-card-box">
+                    <h3>Profile Info</h3>
+                    <form method="post" enctype="multipart/form-data" action="/update-profile-image" class="d-flex align-items-center flex-wrap gap-3 mb-4" data-loading>
+                        {% csrf_token %}
+                        <label class="mmh-btn mmh-btn-sm mmh-btn-outline mb-0" for="imageUpload"><i class="far fa-camera"></i> Change photo</label>
+                        <input type="file" name="image" id="imageUpload" accept="image/jpeg,image/png,image/webp" class="visually-hidden" onchange="document.getElementById('submitImageBtn').style.display='inline-flex'">
+                        <button type="submit" class="mmh-btn mmh-btn-sm" id="submitImageBtn" style="display:none;">Upload Photo</button>
+                        <span class="mmh-fineprint m-0">JPG, PNG or WEBP, up to 2 MB.</span>
+                    </form>
+                    <form method="post" action="/update_profile" class="mmh-form" data-loading>
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-12 mmh-field">
+                                <label for="p-name">Full name</label>
+                                <input type="text" id="p-name" name="full_name" class="form-control" value="{{ userdata.full_name }}" maxlength="200" required>
+                            </div>
+                            <div class="col-md-6 mmh-field">
+                                <label for="p-email">Email</label>
+                                <input type="email" id="p-email" class="form-control" value="{{ userdata.email }}" readonly>
+                            </div>
+                            <div class="col-md-6 mmh-field">
+                                <label for="p-phone">Mobile number</label>
+                                <input type="tel" id="p-phone" name="phone" class="form-control" value="{{ userdata.phone }}" maxlength="16" inputmode="tel" required>
+                            </div>
+                            <div class="col-md-12 mmh-field">
+                                <label for="p-city">City <span class="opt">(optional)</span></label>
+                                <input type="text" id="p-city" name="city" class="form-control" value="{{ userdata.city }}" maxlength="100">
+                            </div>
+                        </div>
+                        <button type="submit" class="mmh-btn">Save Changes</button>
+                    </form>
+                </div>
+
+                <div class="mmh-card-box">
+                    <h3>Change Password</h3>
+                    <form method="post" action="/update_password" class="mmh-form" data-loading>
+                        {% csrf_token %}
+                        <div class="row">
+                            <div class="col-md-12 mmh-field">
+                                <label for="old-pw">Current password</label>
+                                <input type="password" id="old-pw" name="old_password" class="form-control" autocomplete="current-password" required>
+                            </div>
+                            <div class="col-md-6 mmh-field">
+                                <label for="new-pw">New password</label>
+                                <input type="password" id="new-pw" name="new_password" class="form-control" minlength="8" autocomplete="new-password" required>
+                            </div>
+                            <div class="col-md-6 mmh-field">
+                                <label for="confirm-pw">Confirm new password</label>
+                                <input type="password" id="confirm-pw" name="confirm_password" class="form-control" minlength="8" autocomplete="new-password" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="mmh-btn">Update Password</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

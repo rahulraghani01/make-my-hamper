@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Return & Refund Policy | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="Return & Refund Policy" %}
+    <div class="container">
+        <article class="mmh-prose">
+            <p>Every hamper is hand-packed for a specific person and moment, and many contain food and perishable items. Because of this, we handle returns a little differently - but we always want you to be happy with your gift.</p>
+
+            <h2>Damaged, defective or incorrect hampers</h2>
+            <ul>
+                <li>If your hamper arrives damaged, has a defective item, or is not what you ordered, contact us within <strong>48 hours of delivery</strong>.</li>
+                <li>Please share your order number and clear photos of the outer box, the hamper and the affected item.</li>
+                <li>After review, we will send a replacement or issue a refund for the affected item(s) or the full order.</li>
+            </ul>
+
+            <h2>Items that cannot be returned</h2>
+            <ul>
+                <li>Food, chocolates, cakes, sweets and other perishable items.</li>
+                <li>Personalised or customised hampers, unless they arrive damaged or incorrect.</li>
+                <li>Hampers that have been opened and used, other than to check for damage.</li>
+            </ul>
+
+            <h2>Cancellations</h2>
+            <ul>
+                <li>You can cancel an order from <a href="/orders" class="mmh-link">My Orders</a> while it is Pending or Confirmed and has not yet been paid online.</li>
+                <li>For prepaid orders, or orders that are already being prepared or shipped, please <a href="/contact" class="mmh-link">contact us</a> and we'll do our best to help.</li>
+            </ul>
+
+            <h2>Refunds</h2>
+            <ul>
+                <li>Approved refunds for online payments are returned to the original payment method within 5-7 business days.</li>
+                <li>For Cash on Delivery orders, refunds are made by bank transfer or UPI to the account details you share with us.</li>
+            </ul>
+
+            <h2>Need help?</h2>
+            <p>Reach our team through the <a href="/contact" class="mmh-link">contact page</a> and include your order number - we usually respond within one business day.</p>
+        </article>
+    </div>
+</main>
+{% endblock %}

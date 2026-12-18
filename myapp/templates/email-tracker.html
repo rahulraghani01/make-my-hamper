@@ -1,0 +1,19 @@
+{# order progress for customer emails: needs `tracker` and `current_stage` from emails._order_context #}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:26px 0 0;border:1px solid #f0e2e8;border-radius:14px;background:#fff9fa;">
+    <tr><td style="padding:18px 18px 16px;">
+        <div style="font-size:11.5px;letter-spacing:2px;text-transform:uppercase;color:#6e5d67;padding-bottom:4px;">Current status</div>
+        <div style="font-size:17px;font-weight:600;color:#3f2a38;padding-bottom:14px;">&#10003;&nbsp;{{ current_stage }}</div>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+            <tr>
+                {% for step in tracker %}
+                <td align="center" width="20%" valign="top" style="padding:0 2px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                        <tr><td style="height:6px;line-height:6px;font-size:0;border-radius:3px;background:{% if step.done %}#9a4a6b{% else %}#f0e2e8{% endif %};">&nbsp;</td></tr>
+                    </table>
+                    <div style="padding-top:8px;font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;color:{% if step.current %}#3f2a38{% elif step.done %}#9a4a6b{% else %}#8f8089{% endif %};{% if step.current %}font-weight:700;{% endif %}">{% if step.done %}&#10003; {% endif %}{{ step.label }}</div>
+                </td>
+                {% endfor %}
+            </tr>
+        </table>
+    </td></tr>
+</table>

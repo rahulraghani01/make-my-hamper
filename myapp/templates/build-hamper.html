@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Build Your Own Hamper | Make My Hamper{% endblock %}
+{% block meta_description %}Build your own gift hamper in 3 simple steps - choose a basket, fill it with gifts you love and finish it with beautiful decorations.{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="/static/assets/css/builder.css?v=5">{% endblock %}
+{% block main %}
+<main class="main mmh-builder-page">
+    <section class="bh-hero">
+        <div class="container">
+            <span class="bh-eyebrow">Your gifting journey</span>
+            <h1>Build Your Own Hamper</h1>
+            <p>Three simple steps to a gift that's completely yours - hand-packed and gift-wrapped by us.</p>
+        </div>
+    </section>
+
+    <div class="container">
+    {% if has_builder %}
+        <div id="bh-app" class="bh" data-step="1">
+            <!-- stepper -->
+            <ol class="bh-steps" aria-label="Steps">
+                <li class="bh-step" data-step-link="1"><button type="button"><span class="bh-step-dot"><span class="num">1</span><i class="fas fa-check"></i></span><span class="bh-step-label">Choose Basket</span><small>Pick the base for your hamper</small></button></li>
+                <li class="bh-step" data-step-link="2"><button type="button"><span class="bh-step-dot"><span class="num">2</span><i class="fas fa-check"></i></span><span class="bh-step-label">Add Gifts</span><small>Fill it with things they'll love</small></button></li>
+                <li class="bh-step" data-step-link="3"><button type="button"><span class="bh-step-dot"><span class="num">3</span><i class="fas fa-check"></i></span><span class="bh-step-label">Decorate &amp; Finish</span><small>Add the finishing touches</small></button></li>
+                <li class="bh-steps-track" aria-hidden="true"><span class="bh-steps-fill"></span></li>
+            </ol>
+
+            <div class="bh-layout">
+                <div class="bh-main">
+                    <!-- step 1 -->
+                    <section class="bh-panel" data-panel="1" aria-labelledby="bh-s1">
+                        <header class="bh-panel-head">
+                            <div><span class="bh-badge">1</span><h2 id="bh-s1">Choose your basket or box</h2></div>
+                            <p>Bigger baskets hold more gifts. Everything you add next is matched to the basket you choose.</p>
+                        </header>
+                        <div class="bh-grid bh-grid--containers" id="bh-containers"></div>
+                    </section>
+
+                    <!-- step 2 -->
+                    <section class="bh-panel" data-panel="2" aria-labelledby="bh-s2" hidden>
+                        <header class="bh-panel-head">
+                            <div><span class="bh-badge">2</span><h2 id="bh-s2">Add gifts to your <span data-container-name>basket</span></h2></div>
+                            <div class="bh-capacity" id="bh-capacity" aria-live="polite">
+                                <div class="bh-capacity-text"><i class="far fa-box-open"></i> <strong data-cap-used>0</strong> of <span data-cap-total>0</span> spaces filled</div>
+                                <div class="bh-capacity-bar"><span></span></div>
+                            </div>
+                        </header>
+                        <div class="bh-toolbar" data-toolbar="gift">
+                            <label class="bh-search"><i class="far fa-magnifying-glass"></i><input type="search" placeholder="Search gifts - chocolates, cookies, candles..." aria-label="Search gifts"></label>
+                            <div class="bh-chips" role="tablist" aria-label="Categories"></div>
+                        </div>
+                        <div class="bh-grid bh-grid--items" data-grid="gift" aria-live="polite"></div>
+                        <div class="bh-sentinel" data-sentinel="gift"></div>
+                        <div class="bh-nav">
+                            <button type="button" class="mmh-btn mmh-btn-outline" data-go="1"><i class="far fa-arrow-left"></i> Change basket</button>
+                            <button type="button" class="mmh-btn" data-go="3" data-need-gifts>Next: Decorate <i class="far fa-arrow-right"></i></button>
+                        </div>
+                    </section>
+
+                    <!-- step 3 -->
+                    <section class="bh-panel" data-panel="3" aria-labelledby="bh-s3" hidden>
+                        <header class="bh-panel-head">
+                            <div><span class="bh-badge">3</span><h2 id="bh-s3">Decorate &amp; finish</h2></div>
+                            <p>Ribbons, florals, lights and wrapping that suit your <span data-container-name>basket</span>. Decorations are optional.</p>
+                        </header>
+                        <div class="bh-toolbar" data-toolbar="decor">
+                            <label class="bh-search"><i class="far fa-magnifying-glass"></i><input type="search" placeholder="Search decorations..." aria-label="Search decorations"></label>
+                            <div class="bh-chips" role="tablist" aria-label="Categories"></div>
+                        </div>
+                        <div class="bh-grid bh-grid--items" data-grid="decor" aria-live="polite"></div>
+                        <div class="bh-sentinel" data-sentinel="decor"></div>
+
+                        <div class="bh-message">
+                            <label for="bh-message-input"><i class="far fa-envelope-open-text"></i> Message for the card <span>(optional)</span></label>
+                            <textarea id="bh-message-input" maxlength="300" rows="3" placeholder="Happy birthday! Wishing you a year full of sweet moments..."></textarea>
+                            <small><span data-msg-count>0</span>/300</small>
+                        </div>
+                        <div class="bh-nav">
+                            <button type="button" class="mmh-btn mmh-btn-outline" data-go="2"><i class="far fa-arrow-left"></i> Back to gifts</button>
+                            <button type="button" class="mmh-btn" data-add-to-cart><i class="far fa-bag-shopping"></i> Add Hamper to Cart</button>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- tray -->
+                <aside class="bh-tray" id="bh-tray" aria-label="My hamper">
+                    <button type="button" class="bh-tray-toggle" data-tray-toggle aria-expanded="false">
+                        <span class="bh-tray-icon"><i class="far fa-basket-shopping"></i><b data-tray-count>0</b></span>
+                        <span><strong>My Hamper</strong><small data-tray-summary>Start by choosing a basket</small></span>
+                        <span class="bh-tray-total" data-tray-total>₹0</span>
+                        <span class="bh-tray-chevron" title="Open"><i class="far fa-chevron-up"></i></span>
+                    </button>
+                    <div class="bh-tray-body">
+                        <header class="bh-tray-head">
+                            <h3>Your selection <span class="bh-pill" data-tray-count-pill>0 items</span></h3>
+                            <button type="button" class="bh-link" data-clear>Start over</button>
+                        </header>
+                        <div class="bh-tray-list" id="bh-tray-list"></div>
+                        <div class="bh-tray-foot">
+                            <div class="bh-tray-row"><span>Hamper total</span><strong data-tray-total>₹0</strong></div>
+                            <p class="bh-tray-note" data-ship-note></p>
+                            <button type="button" class="mmh-btn mmh-btn-block" data-tray-cta>Choose a basket</button>
+                            <p class="bh-tray-fine"><i class="far fa-lock"></i> Nothing is added to your cart until you finish.</p>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        </div>
+        {{ builder_config|json_script:"bh-config" }}
+        {% csrf_token %}
+    {% else %}
+        <div class="mmh-empty" style="padding:70px 0 90px;">
+            <div class="mmh-empty-icon"><i class="far fa-basket-shopping"></i></div>
+            <h2>Build-your-own hampers are coming soon</h2>
+            <p>We're stocking up on baskets, gifts and decorations. Meanwhile, explore our ready-made hampers.</p>
+            <a href="/shop" class="mmh-btn">Shop Hampers</a>
+        </div>
+    {% endif %}
+    </div>
+    <div class="bh-toast" id="bh-toast" role="status" aria-live="polite"></div>
+</main>
+{% endblock %}
+{% block extra_js %}{% if has_builder %}<script src="/static/assets/js/builder.js?v=3"></script>{% endif %}{% endblock %}

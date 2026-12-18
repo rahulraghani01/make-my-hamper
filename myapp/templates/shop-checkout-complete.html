@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Order Placed | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    <div class="container">
+        <div class="mmh-auth-wrap wide">
+            <div class="mmh-auth-card text-center">
+                <div class="mmh-success-icon" style="margin:0 auto 18px;"><i class="far fa-gift"></i></div>
+                <h1>Thank you, {{ order.customer_name }}!</h1>
+                <p>Your order <strong style="color:var(--mmh-ink);">{{ order.order_number }}</strong> has been placed. We're getting your hamper ready with love.</p>
+
+                <div class="mmh-order-meta justify-content-center text-start" style="border-top:0;margin-top:0;">
+                    <div><span>Total</span><strong>&#8377;{{ order.grand_total|floatformat:"2g" }}</strong></div>
+                    <div><span>Payment</span><strong>{{ order.get_payment_method_display }}</strong></div>
+                    <div><span>Payment status</span><strong>{{ order.get_payment_status_display }}</strong></div>
+                    <div><span>Order status</span><strong>{{ order.get_status_display }}</strong></div>
+                </div>
+                <p class="mt-3" style="font-size:14px;">Delivering to {{ order.shipping_name }}, {{ order.shipping_city }} - {{ order.shipping_pincode }}</p>
+
+                {% if order.is_guest %}
+                <div class="mmh-guest-note text-start">
+                    <i class="far fa-bookmark"></i>
+                    <div>
+                        <strong>Keep your order number: {{ order.order_number }}</strong>
+                        <span>We've sent the details to <b>{{ order.customer_email }}</b>. Track this order any time from
+                        <a href="/track-order?order={{ order.order_number }}" class="mmh-link">Track Order</a> using this number and your email or mobile number ({{ order.customer_phone }}).</span>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="d-flex justify-content-center flex-wrap gap-2 mt-4">
+                    <a href="/orders/{{ order.order_number }}" class="mmh-btn">{% if order.is_guest %}Track This Order{% else %}View Order{% endif %}</a>
+                    <a href="/shop" class="mmh-btn mmh-btn-outline">Continue Shopping</a>
+                </div>
+                {% if order.is_guest and not current_user %}
+                <p class="mmh-fineprint mt-3 mb-0">Want faster checkout next time? <a href="/signup" class="mmh-link">Create an account</a> to save your addresses and see every order in one place.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock %}

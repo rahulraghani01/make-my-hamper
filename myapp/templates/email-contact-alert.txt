@@ -1,0 +1,9 @@
+{% autoescape off %}New enquiry from the website contact form.
+
+Name:    {{ enquiry.name }}
+Email:   {{ enquiry.email }}
+Phone:   {{ enquiry.phone|default:"-" }}
+Subject: {{ enquiry.subject }}
+
+{{ enquiry.message }}
+{% endautoescape %}

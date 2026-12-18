@@ -1,0 +1,326 @@
+{% extends "admin/base_site.html" %}
+{% load static admin_ui %}
+
+{% block title %}Analytics | {{ site_title }}{% endblock %}
+{% block bodyclass %}{{ block.super }} mmh-analytics{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Dashboard</a> &rsaquo; Analytics</div>{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div class="mmh-pagehead">
+  <div>
+    <div class="mmh-pagehead__eyebrow"><i class="fa-solid fa-chart-mixed"></i>Reports</div>
+    <h1>Sales analytics</h1>
+    <p>{{ range.start|date:"j M Y" }} – {{ range.end|date:"j M Y" }} · {{ range.days }} day{{ range.days|pluralize }}, grouped by {{ range.granularity }} · compared with {{ range.prev_start|date:"j M" }} – {{ range.prev_end|date:"j M Y" }}</p>
+  </div>
+  <div class="mmh-pagehead__actions">
+    <button type="button" class="mmh-btn mmh-btn--ghost" onclick="window.print()"><i class="fa-regular fa-print"></i>Print</button>
+    <a class="mmh-btn" href="{% url 'admin:analytics_export' %}?{{ query }}"><i class="fa-regular fa-file-csv"></i>Export CSV</a>
+  </div>
+</div>
+
+<div class="mmh-filterbar" role="search" aria-label="Report period">
+  <nav class="mmh-seg" aria-label="Preset periods">
+    {% for key, label in ranges %}<a href="?range={{ key }}" class="{% if range.key == key %}is-active{% endif %}"{% if range.key == key %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  <form method="get" aria-label="Custom period">
+    <label class="mmh-sr" for="f-from">From</label>
+    <input type="date" id="f-from" name="from" value="{{ range.start|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}">
+    <span class="mmh-muted">to</span>
+    <label class="mmh-sr" for="f-to">To</label>
+    <input type="date" id="f-to" name="to" value="{{ range.end|date:'Y-m-d' }}" max="{% now 'Y-m-d' %}">
+    <button type="submit" class="mmh-btn mmh-btn--sm{% if range.key != 'custom' %} mmh-btn--ghost{% endif %}">Apply</button>
+  </form>
+</div>
+
+<div class="mmh-grid mmh-grid--kpi9 mmh-rise">
+  {% for k in kpis %}
+  <article class="mmh-card mmh-stat{% if forloop.first %} mmh-stat--hero{% endif %}">
+    <div class="mmh-stat__label"><span>{{ k.label }}</span>{% delta k.delta invert=k.invert %}</div>
+    <div class="mmh-stat__value mmh-tabular">{% if k.money %}{{ k.value|inr }}{% elif k.percent %}{{ k.value }}%{% else %}{{ k.value|num }}{% endif %}</div>
+    <div class="mmh-stat__foot"><span>{{ k.hint }}</span><span>·</span><span>Before: {% if k.money %}{{ k.previous|inr }}{% elif k.percent %}{{ k.previous }}%{% else %}{{ k.previous|num }}{% endif %}</span></div>
+  </article>
+  {% endfor %}
+</div>
+
+{% if not has_orders %}
+<div class="mmh-card mmh-section"><div class="mmh-empty-state">
+  <i class="fa-regular fa-chart-line"></i>
+  <h3>No orders in this period</h3>
+  <p>Pick a longer period above — charts fill in automatically as orders come in.</p>
+</div></div>
+{% endif %}
+
+<article class="mmh-card mmh-section">
+  <div class="mmh-card__head">
+    <div><h2>Revenue trend</h2><p>Revenue per {{ range.granularity }} against the previous period</p></div>
+    <div class="mmh-card__tools">
+      <div class="mmh-legend" aria-hidden="true"><span><i style="background:var(--viz-1)"></i>This period</span><span><i style="background:var(--viz-prev)"></i>Previous period</span></div>
+      <button type="button" class="mmh-icon-btn mmh-table-toggle" data-table-toggle aria-pressed="false" title="Show as table" aria-label="Show as table"><i class="fa-regular fa-table-list"></i></button>
+    </div>
+  </div>
+  <div class="mmh-card__body">
+    <div class="mmh-chart mmh-chart--lg"><canvas id="c-revenue" role="img" aria-label="Revenue trend"></canvas></div>
+    <div class="mmh-viz-table"></div>
+  </div>
+</article>
+
+<div class="mmh-grid mmh-grid--3 mmh-section">
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h3>Orders</h3><p>Per {{ range.granularity }}</p></div>
+      <div class="mmh-card__tools"><button type="button" class="mmh-icon-btn mmh-table-toggle" data-table-toggle aria-pressed="false" aria-label="Show as table" title="Show as table"><i class="fa-regular fa-table-list"></i></button></div></div>
+    <div class="mmh-card__body"><div class="mmh-chart mmh-chart--sm"><canvas id="c-orders" role="img" aria-label="Orders per period"></canvas></div><div class="mmh-viz-table"></div></div>
+  </article>
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h3>Average order value</h3><p>Per {{ range.granularity }}</p></div>
+      <div class="mmh-card__tools"><button type="button" class="mmh-icon-btn mmh-table-toggle" data-table-toggle aria-pressed="false" aria-label="Show as table" title="Show as table"><i class="fa-regular fa-table-list"></i></button></div></div>
+    <div class="mmh-card__body"><div class="mmh-chart mmh-chart--sm"><canvas id="c-aov" role="img" aria-label="Average order value per period"></canvas></div><div class="mmh-viz-table"></div></div>
+  </article>
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h3>New customer sign-ups</h3><p>Per {{ range.granularity }}</p></div>
+      <div class="mmh-card__tools"><button type="button" class="mmh-icon-btn mmh-table-toggle" data-table-toggle aria-pressed="false" aria-label="Show as table" title="Show as table"><i class="fa-regular fa-table-list"></i></button></div></div>
+    <div class="mmh-card__body"><div class="mmh-chart mmh-chart--sm"><canvas id="c-signups" role="img" aria-label="New sign-ups per period"></canvas></div><div class="mmh-viz-table"></div></div>
+  </article>
+</div>
+
+<div class="mmh-grid mmh-grid--2 mmh-section">
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Orders by status</h2><p>Every order placed in the period, including cancelled</p></div>
+      <div class="mmh-card__tools"><button type="button" class="mmh-icon-btn mmh-table-toggle" data-table-toggle aria-pressed="false" aria-label="Show as table" title="Show as table"><i class="fa-regular fa-table-list"></i></button></div></div>
+    <div class="mmh-card__body"><div class="mmh-chart" style="height:250px"><canvas id="c-status" role="img" aria-label="Orders by status"></canvas></div><div class="mmh-viz-table"></div></div>
+  </article>
+
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Payments</h2><p>Orders not cancelled, by payment method and state</p></div></div>
+    <div class="mmh-card__body">
+      {% with m=data.payments.methods %}{% with total=m.0.count|add:m.1.count %}
+      <div class="mmh-mini-stats" style="margin-bottom:16px">
+        {% for x in m %}
+        <div class="mmh-mini-stat"><small>{{ x.label }}</small><strong class="mmh-tabular">{{ x.revenue|inr }}</strong><span>{{ x.count }} order{{ x.count|pluralize }} · {{ x.count|percent_of:total|floatformat:0 }}%</span></div>
+        {% endfor %}
+      </div>
+      {% if total %}
+      <div class="mmh-split" role="img" aria-label="{{ m.0.label }} {{ m.0.count }} orders, {{ m.1.label }} {{ m.1.count }} orders">
+        <span style="width:{{ m.0.count|percent_of:total|stringformat:'.1f' }}%;background:var(--viz-1)"></span>
+        <span style="width:{{ m.1.count|percent_of:total|stringformat:'.1f' }}%;background:var(--mmh-accent)"></span>
+      </div>
+      <div class="mmh-split-legend"><span><i style="background:var(--viz-1)"></i>{{ m.0.label }}</span><span><i style="background:var(--mmh-accent)"></i>{{ m.1.label }}</span></div>
+      {% endif %}
+      {% endwith %}{% endwith %}
+      <table class="mmh-table" style="margin-top:16px">
+        <thead><tr><th>Payment state</th><th class="is-num">Orders</th><th class="is-num">Value</th></tr></thead>
+        <tbody>{% for s in data.payments.statuses %}<tr><td><span class="mmh-badge mmh-badge--{{ s.key|payment_tone }}">{{ s.label }}</span></td><td class="is-num">{{ s.count }}</td><td class="is-num">{{ s.revenue|inr }}</td></tr>{% endfor %}</tbody>
+      </table>
+      <p class="mmh-muted" style="margin:12px 0 0;font-size:12.5px"><i class="fa-regular fa-credit-card"></i>
+        {% if data.payments.online_success_rate is not None %}Online checkout success rate: <strong style="color:var(--mmh-ink)">{{ data.payments.online_success_rate }}%</strong> of {{ data.payments.online_attempts }} attempt{{ data.payments.online_attempts|pluralize }}.{% else %}No online payment attempts in this period.{% endif %}
+      </p>
+    </div>
+  </article>
+</div>
+
+<div class="mmh-grid mmh-grid--2 mmh-section">
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Top hampers</h2><p>Ranked by revenue (cancelled orders excluded)</p></div></div>
+    <div class="mmh-card__body">
+      {% if data.top_products %}
+      <ul class="mmh-list">
+        {% with top=data.top_products.0.revenue %}
+        {% for p in data.top_products %}
+        <li>
+          <span class="mmh-rank">{{ forloop.counter }}</span>
+          {% if p.image %}<img class="mmh-thumb mmh-thumb--sm" src="{{ p.image }}" alt="">{% endif %}
+          <div class="mmh-list__main">
+            {% if p.product_id %}<a href="{% url 'admin:myapp_product_change' p.product_id %}">{{ p.product_name }}</a>{% else %}<strong>{{ p.product_name }}</strong>{% endif %}
+            <div class="mmh-inline-bar"><span style="width:{{ p.revenue|percent_of:top|stringformat:'.1f' }}%"></span></div>
+          </div>
+          <div class="mmh-list__end"><strong class="mmh-tabular">{{ p.revenue|inr }}</strong><small>{{ p.units }} sold · {{ p.orders }} order{{ p.orders|pluralize }}{% if p.stock is not None %} · {{ p.stock }} left{% endif %}</small></div>
+        </li>
+        {% endfor %}
+        {% endwith %}
+      </ul>
+      {% else %}<div class="mmh-empty-note"><i class="fa-regular fa-gift" style="color:var(--mmh-faint)"></i>No hampers sold in this period.</div>{% endif %}
+    </div>
+  </article>
+
+  <article class="mmh-card" id="cat-card">
+    <div class="mmh-card__head"><div><h2>Sales by category</h2><p>Revenue per tag — a hamper with several tags counts in each</p></div>
+      <div class="mmh-card__tools"><button type="button" class="mmh-icon-btn mmh-table-toggle" data-table-toggle aria-pressed="false" aria-label="Show as table" title="Show as table"><i class="fa-regular fa-table-list"></i></button></div>
+    </div>
+    <div class="mmh-card__body">
+      <div class="mmh-seg" role="tablist" aria-label="Category type" style="margin-bottom:14px">
+        <button type="button" class="is-active" data-cat="hamper_types" role="tab" aria-selected="true">Hamper type</button>
+        <button type="button" data-cat="occasions" role="tab" aria-selected="false">Occasion</button>
+        <button type="button" data-cat="recipients" role="tab" aria-selected="false">Recipient</button>
+        <button type="button" data-cat="events" role="tab" aria-selected="false">Event</button>
+      </div>
+      <div class="mmh-chart" id="cat-wrap" style="height:300px"><canvas id="c-cat" role="img" aria-label="Revenue by category"></canvas><div class="mmh-chart-empty" id="cat-empty" hidden><div><i class="fa-regular fa-tags"></i>No tagged sales in this period</div></div></div>
+      <div class="mmh-viz-table"></div>
+    </div>
+  </article>
+</div>
+
+<div class="mmh-grid mmh-grid--2 mmh-section">
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Where orders ship</h2><p>Revenue by state</p></div>
+      <div class="mmh-card__tools"><button type="button" class="mmh-icon-btn mmh-table-toggle" data-table-toggle aria-pressed="false" aria-label="Show as table" title="Show as table"><i class="fa-regular fa-table-list"></i></button></div></div>
+    <div class="mmh-card__body"><div class="mmh-chart" id="geo-wrap" style="height:300px"><canvas id="c-states" role="img" aria-label="Revenue by state"></canvas></div><div class="mmh-viz-table"></div></div>
+  </article>
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Top cities</h2><p>By revenue</p></div></div>
+    <div class="mmh-card__body" style="padding:12px 0 0">
+      {% if data.geo.cities %}
+      <div class="mmh-table-wrap"><table class="mmh-table">
+        <thead><tr><th>#</th><th>City</th><th class="is-num">Orders</th><th class="is-num">Revenue</th></tr></thead>
+        <tbody>{% for c in data.geo.cities %}<tr><td class="mmh-muted">{{ forloop.counter }}</td><td><strong style="color:var(--mmh-ink)">{{ c.label }}</strong></td><td class="is-num">{{ c.orders }}</td><td class="is-num">{{ c.revenue|inr }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<div class="mmh-empty-note"><i class="fa-regular fa-map-location-dot" style="color:var(--mmh-faint)"></i>No deliveries in this period.</div>{% endif %}
+    </div>
+  </article>
+</div>
+
+<div class="mmh-grid mmh-grid--main mmh-section">
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>When customers order</h2><p>Orders by day of week and hour (store time) — plan promotions and staffing</p></div></div>
+    <div class="mmh-card__body">
+      <div class="mmh-heatmap" id="heatmap" role="img" aria-label="Orders by weekday and hour"></div>
+      <div class="mmh-heat-scale"><span>Fewer</span><span class="mmh-heat-scale__bar"></span><span>More</span><span id="heat-peak" style="margin-left:auto"></span></div>
+    </div>
+  </article>
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Basket size</h2><p>Orders by order value</p></div>
+      <div class="mmh-card__tools"><button type="button" class="mmh-icon-btn mmh-table-toggle" data-table-toggle aria-pressed="false" aria-label="Show as table" title="Show as table"><i class="fa-regular fa-table-list"></i></button></div></div>
+    <div class="mmh-card__body"><div class="mmh-chart" style="height:250px"><canvas id="c-bands" role="img" aria-label="Orders by order value band"></canvas></div><div class="mmh-viz-table"></div></div>
+  </article>
+</div>
+
+<div class="mmh-grid mmh-grid--main mmh-section">
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Top customers</h2><p>Highest spend in the period</p></div>
+      <div class="mmh-card__tools"><a class="mmh-link-more" href="{% url 'admin:myapp_user_changelist' %}?o=-5">All customers<i class="fa-solid fa-arrow-right"></i></a></div></div>
+    <div class="mmh-card__body" style="padding:12px 0 0">
+      {% if top_customers %}
+      <div class="mmh-table-wrap"><table class="mmh-table">
+        <thead><tr><th>Customer</th><th class="is-num">Orders</th><th class="is-num">Lifetime orders</th><th class="is-num">Spent</th><th>Last order</th></tr></thead>
+        <tbody>
+          {% for c in top_customers %}
+          <tr>
+            <td><div class="mmh-person"><span class="mmh-avatar">{{ c.name|slice:":1"|upper }}</span><div class="mmh-cell">
+              {% if c.user_id %}<a href="{% url 'admin:myapp_user_change' c.user_id %}"><strong>{{ c.name }}</strong></a>{% else %}<strong>{{ c.name }}</strong>{% endif %}
+              <small>{{ c.customer_email }}</small></div></div></td>
+            <td class="is-num">{{ c.orders }}</td>
+            <td class="is-num">{% if c.lifetime_orders > 1 %}<span class="mmh-badge mmh-badge--violet">{{ c.lifetime_orders }} · repeat</span>{% else %}{{ c.lifetime_orders }}{% endif %}</td>
+            <td class="is-num"><strong>{{ c.spent|inr }}</strong></td>
+            <td class="mmh-muted">{{ c.last|timesince }} ago</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}<div class="mmh-empty-note"><i class="fa-regular fa-users" style="color:var(--mmh-faint)"></i>No buyers in this period.</div>{% endif %}
+    </div>
+  </article>
+
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Customer loyalty</h2><p>First-time vs returning buyers</p></div></div>
+    <div class="mmh-card__body">
+      {% with c=data.customers %}
+      <div class="mmh-mini-stats">
+        <div class="mmh-mini-stat"><small>First orders</small><strong>{{ c.new_orders }}</strong><span>{{ c.new_revenue|inr }}</span></div>
+        <div class="mmh-mini-stat"><small>Repeat orders</small><strong>{{ c.returning_orders }}</strong><span>{{ c.returning_revenue|inr }}</span></div>
+        <div class="mmh-mini-stat"><small>Buyers</small><strong>{{ c.buyers }}</strong><span>Unique emails</span></div>
+        <div class="mmh-mini-stat"><small>Repeat-buyer rate</small><strong>{{ c.repeat_rate }}%</strong><span>{{ c.repeat_buyers }} came back</span></div>
+      </div>
+      {% with total=c.new_orders|add:c.returning_orders %}{% if total %}
+      <div style="margin-top:16px">
+        <div class="mmh-split" role="img" aria-label="First orders {{ c.new_orders }}, repeat orders {{ c.returning_orders }}">
+          <span style="width:{{ c.new_orders|percent_of:total|stringformat:'.1f' }}%;background:var(--viz-1)"></span>
+          <span style="width:{{ c.returning_orders|percent_of:total|stringformat:'.1f' }}%;background:var(--mmh-accent)"></span>
+        </div>
+        <div class="mmh-split-legend"><span><i style="background:var(--viz-1)"></i>First order {{ c.new_orders|percent_of:total|floatformat:0 }}%</span><span><i style="background:var(--mmh-accent)"></i>Repeat {{ c.returning_orders|percent_of:total|floatformat:0 }}%</span></div>
+      </div>
+      {% endif %}{% endwith %}
+      {% endwith %}
+      <div class="mmh-card__head" style="padding:22px 0 10px"><div><h3>Ratings in period</h3><p>{% if data.reviews.total %}{{ data.reviews.total }} review{{ data.reviews.total|pluralize }}, average {{ data.reviews.average }} ★{% else %}No reviews in this period{% endif %}</p></div></div>
+      {% with total=data.reviews.total %}
+      <ul class="mmh-list">
+        {% for r in data.reviews.distribution %}
+        <li style="padding:5px 0;border:0"><span class="mmh-stars" style="width:42px">{{ r.rating }} ★</span>
+          <div class="mmh-list__main"><div class="mmh-inline-bar" style="margin:0;height:8px"><span style="width:{{ r.count|percent_of:total|stringformat:'.1f' }}%"></span></div></div>
+          <span class="mmh-list__end mmh-tabular" style="width:30px"><small>{{ r.count }}</small></span></li>
+        {% endfor %}
+      </ul>
+      {% endwith %}
+    </div>
+  </article>
+</div>
+
+<div class="mmh-grid mmh-grid--3 mmh-section">
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Inventory health</h2><p>Active hampers right now</p></div>
+      <div class="mmh-card__tools"><a class="mmh-link-more" href="{% url 'admin:myapp_product_changelist' %}">Hampers<i class="fa-solid fa-arrow-right"></i></a></div></div>
+    <div class="mmh-card__body">
+      {% with inv=inventory %}
+      <div class="mmh-split" role="img" aria-label="Out of stock {{ inv.out_of_stock }}, low {{ inv.low_stock }}, healthy {{ inv.healthy }}" style="height:14px">
+        {% if inv.active %}
+        <span style="width:{{ inv.out_of_stock|percent_of:inv.active|stringformat:'.1f' }}%;background:#dc3c3d"></span>
+        <span style="width:{{ inv.low_stock|percent_of:inv.active|stringformat:'.1f' }}%;background:#fbb315"></span>
+        <span style="width:{{ inv.healthy|percent_of:inv.active|stringformat:'.1f' }}%;background:#0aac23"></span>
+        {% endif %}
+      </div>
+      <div class="mmh-split-legend">
+        <a href="{% url 'admin:myapp_product_changelist' %}?is_active__exact=1&stock=out"><span><i style="background:#dc3c3d"></i><i class="fa-solid fa-circle-xmark" style="width:auto;height:auto;background:none;color:var(--tone-critical-fg)"></i> Out <strong>{{ inv.out_of_stock }}</strong></span></a>
+        <a href="{% url 'admin:myapp_product_changelist' %}?is_active__exact=1&stock=low"><span><i style="background:#fbb315"></i><i class="fa-solid fa-triangle-exclamation" style="width:auto;height:auto;background:none;color:var(--tone-warning-fg)"></i> Low <strong>{{ inv.low_stock }}</strong></span></a>
+        <span><i style="background:#0aac23"></i><i class="fa-solid fa-circle-check" style="width:auto;height:auto;background:none;color:var(--tone-good-fg)"></i> Healthy <strong>{{ inv.healthy }}</strong></span>
+      </div>
+      <div class="mmh-mini-stats" style="margin-top:16px">
+        <div class="mmh-mini-stat"><small>Stock value</small><strong class="mmh-tabular">{{ inv.stock_value|inr }}</strong><span>At selling price</span></div>
+        <div class="mmh-mini-stat"><small>Units on hand</small><strong>{{ inv.stock_units|num }}</strong><span>{{ inv.inactive }} hamper{{ inv.inactive|pluralize }} hidden</span></div>
+      </div>
+      {% endwith %}
+    </div>
+  </article>
+
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Most wishlisted</h2><p>Demand signals — keep these in stock</p></div></div>
+    <div class="mmh-card__body">
+      {% if demand.wishlisted %}
+      <ul class="mmh-list">{% for w in demand.wishlisted %}
+        <li><i class="fa-solid fa-heart" style="color:var(--viz-1)"></i>
+          <div class="mmh-list__main"><a href="{% url 'admin:myapp_product_change' w.product_id %}">{{ w.label }}</a><small>{{ w.stock }} in stock</small></div>
+          <div class="mmh-list__end"><strong>{{ w.count }}</strong><small>saves</small></div></li>
+      {% endfor %}</ul>
+      {% else %}<div class="mmh-empty-note"><i class="fa-regular fa-heart" style="color:var(--mmh-faint)"></i>No wishlist saves yet.</div>{% endif %}
+    </div>
+  </article>
+
+  <article class="mmh-card">
+    <div class="mmh-card__head"><div><h2>Carts</h2><p>What shoppers are holding right now</p></div>
+      <div class="mmh-card__tools"><a class="mmh-link-more" href="{% url 'admin:myapp_cart_changelist' %}">Carts<i class="fa-solid fa-arrow-right"></i></a></div></div>
+    <div class="mmh-card__body">
+      <div class="mmh-mini-stats" style="margin-bottom:12px">
+        <div class="mmh-mini-stat"><small>Active carts</small><strong>{{ demand.active_carts }}</strong><span>With items</span></div>
+        <div class="mmh-mini-stat"><small>Abandoned</small><strong>{{ demand.abandoned_carts }}</strong><span>{{ demand.abandoned_value|inr }} idle 24h+</span></div>
+      </div>
+      {% if demand.in_carts %}
+      <ul class="mmh-list">{% for c in demand.in_carts %}
+        <li><i class="fa-solid fa-cart-shopping mmh-muted"></i>
+          <div class="mmh-list__main"><a href="{% url 'admin:myapp_product_change' c.product_id %}">{{ c.product__name }}</a></div>
+          <div class="mmh-list__end"><strong>{{ c.units }}</strong><small>in {{ c.carts }} cart{{ c.carts|pluralize }}</small></div></li>
+      {% endfor %}</ul>
+      {% endif %}
+    </div>
+  </article>
+</div>
+
+<div class="mmh-note mmh-section"><i class="fa-solid fa-circle-info"></i><div>
+  <strong>How these numbers are counted.</strong> Revenue is the total of orders that were not cancelled, including shipping and after discounts. Collected counts only orders marked paid. Dates use store time ({% now "e" %}). Category sales count a hamper in every tag it carries, so category totals can exceed overall revenue.
+</div></div>
+
+<div class="mmh-tooltip" id="mmh-tip" role="tooltip"></div>
+{{ data|json_script:"analytics-data" }}
+{% endblock %}
+
+{% block extrabody %}
+<script src="{% static 'admin-ui/vendor/chart.umd.min.js' %}"></script>
+<script src="{% static 'admin-ui/admin-charts.js' %}"></script>
+<script src="{% static 'admin-ui/analytics.js' %}"></script>
+{% endblock %}

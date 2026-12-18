@@ -1,0 +1,65 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block title %}{% if form.errors %}{% translate "Error:" %} {% endif %}Sign in | {{ site_title }}{% endblock %}
+{% block bodyclass %}{{ block.super }} login{% endblock %}
+{% block usertools %}{% endblock %}
+{% block nav-global %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+
+{% block content %}
+<div class="mmh-auth">
+  <section class="mmh-auth__art" aria-hidden="true">
+    <span class="mmh-brand">
+      <span class="mmh-brand__mark"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="13" width="22" height="14" rx="2"/><path d="M3.5 9h25v4h-25z"/><path d="M16 9v18"/><path d="M16 9c-1.8-4-7-4.8-7-1.9 0 1.9 3.6 1.9 7 1.9zM16 9c1.8-4 7-4.8 7-1.9 0 1.9-3.6 1.9-7 1.9z"/></svg></span>
+      <span class="mmh-brand__text"><span class="mmh-brand__name">Make My <em>Hamper</em></span><span class="mmh-brand__sub">Admin studio</span></span>
+    </span>
+    <div class="mmh-auth__quote">
+      <h2>Every hamper, every order, <em>beautifully</em> in hand.</h2>
+      <p>Track sales, ship orders, restock best sellers and understand your customers — all from one calm place.</p>
+    </div>
+    <div class="mmh-auth__features">
+      <span><i class="fa-regular fa-gauge-high"></i>Live dashboard</span>
+      <span><i class="fa-regular fa-chart-mixed"></i>Sales analytics</span>
+      <span><i class="fa-regular fa-truck-fast"></i>One-click order updates</span>
+    </div>
+  </section>
+
+  <section class="mmh-auth__panel">
+    <div class="mmh-auth__theme">{% include "admin/color_theme_toggle.html" %}</div>
+    <div class="mmh-auth__card">
+      <h1>Welcome back</h1>
+      <p>Sign in to manage {{ store_name|default:site_title }}.</p>
+
+      {% if form.errors and not form.non_field_errors %}
+        <p class="errornote">{% blocktranslate count counter=form.errors.items|length %}Please correct the error below.{% plural %}Please correct the errors below.{% endblocktranslate %}</p>
+      {% endif %}
+      {% for error in form.non_field_errors %}<p class="errornote">{{ error }}</p>{% endfor %}
+      {% if user.is_authenticated %}
+        <p class="errornote">{% blocktranslate trimmed %}You are authenticated as {{ username }}, but are not authorized to access this page. Would you like to login to a different account?{% endblocktranslate %}</p>
+      {% endif %}
+
+      <form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
+        <div class="form-row">
+          {{ form.username.errors }}
+          {{ form.username.label_tag }} {{ form.username }}
+        </div>
+        <div class="form-row">
+          {{ form.password.errors }}
+          {{ form.password.label_tag }} {{ form.password }}
+          <input type="hidden" name="next" value="{{ next }}">
+        </div>
+        {% url 'admin_password_reset' as password_reset_url %}
+        {% if password_reset_url %}
+        <div class="password-reset-link"><a href="{{ password_reset_url }}">{% translate 'Forgotten your login credentials?' %}</a></div>
+        {% endif %}
+        <div class="submit-row"><input type="submit" value="{% translate 'Sign in' %}"></div>
+      </form>
+      <div class="mmh-auth__foot"><i class="fa-regular fa-shield-check"></i>Staff access only. Activity is logged.</div>
+    </div>
+  </section>
+</div>
+<script>document.addEventListener('DOMContentLoaded',function(){var u=document.getElementById('id_username');if(u)u.focus();});</script>
+{% endblock %}

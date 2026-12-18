@@ -1,0 +1,35 @@
+{% autoescape off %}Hi {{ order.customer_name }},
+
+Congratulations - your order has been placed! We're getting your hamper ready with care.
+
+CURRENT STATUS: {{ current_stage }}
+Progress: {% for step in tracker %}{% if step.done %}[x]{% else %}[ ]{% endif %} {{ step.label }}{% if not forloop.last %}  >  {% endif %}{% endfor %}
+
+Order number: {{ order.order_number }}
+Placed on:    {{ order.created_at|date:"d M Y, h:i A" }}
+Payment:      {{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})
+
+ITEMS
+{% for item in items %}- {{ item.product_name }} x {{ item.quantity }} = Rs. {{ item.line_total|floatformat:"2g" }}{% if item.gift_message %}
+  Gift message: "{{ item.gift_message }}"{% endif %}
+{% endfor %}
+Subtotal:  Rs. {{ order.subtotal|floatformat:"2g" }}{% if order.discount_total %}
+Discount: -Rs. {{ order.discount_total|floatformat:"2g" }}{% endif %}{% if order.coupon_discount %}
+Coupon {{ order.coupon_code }}: -Rs. {{ order.coupon_discount|floatformat:"2g" }}{% endif %}
+Delivery:  {% if order.shipping_charge %}Rs. {{ order.shipping_charge|floatformat:"2g" }}{% else %}Free{% endif %}
+TOTAL:     Rs. {{ order.grand_total|floatformat:"2g" }}
+
+DELIVERING TO
+{{ order.shipping_name }}, {{ order.shipping_phone }}
+{{ order.shipping_address }}
+{% if order_url %}
+Track your order: {{ order_url }}
+{% endif %}{% if track_page_url %}Or track any time at {{ track_page_url }} with your order number.
+{% endif %}
+We'll email you at every step - when your order is packed, shipped and delivered.{% if store_contact.email or store_contact.phone %}
+Questions? Reach us at {% if store_contact.email %}{{ store_contact.email }}{% endif %}{% if store_contact.email and store_contact.phone %} or {% endif %}{% if store_contact.phone %}{{ store_contact.phone }}{% endif %}.{% endif %}
+
+Warm regards,
+Team {{ store_name }}
+{{ store_tagline }}
+{% endautoescape %}

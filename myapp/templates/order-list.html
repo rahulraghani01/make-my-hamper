@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}My Orders | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="My Orders" head_subtitle="Track and manage your hamper orders." %}
+
+    <div class="container">
+        <div class="mmh-account">
+            {% include 'account-nav.html' with active='orders' %}
+            <section>
+                {% for order in orders %}
+                <div class="mmh-order-card">
+                    <div class="mmh-order-head">
+                        <div>
+                            <h3>Order {{ order.order_number }}</h3>
+                            <small>Placed on {{ order.created_at|date:"d M Y, h:i A" }}</small>
+                        </div>
+                        <span class="mmh-status {{ order.status }}">{{ order.get_status_display }}</span>
+                    </div>
+                    <div class="mmh-order-meta">
+                        <div><span>Items</span><strong>{{ order.item_count|default:0 }}</strong></div>
+                        <div><span>Total</span><strong>&#8377;{{ order.grand_total|floatformat:"2g" }}</strong></div>
+                        <div><span>Payment</span><strong>{{ order.get_payment_method_display }} &middot; {{ order.get_payment_status_display }}</strong></div>
+                        <div class="ms-auto d-flex align-items-center gap-2">
+                            {% if order.awaiting_online_payment %}<a href="/payment/{{ order.order_number }}" class="mmh-btn mmh-btn-sm">Pay Now</a>{% endif %}
+                            <a href="/orders/{{ order.order_number }}" class="mmh-btn mmh-btn-sm mmh-btn-outline">View Details</a>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="mmh-empty">
+                    <div class="mmh-empty-icon"><i class="far fa-box-open"></i></div>
+                    <h2>No orders yet</h2>
+                    <p>When you send a hamper, you'll be able to track it here.</p>
+                    <a href="/shop" class="mmh-btn">Find the Perfect Hamper</a>
+                </div>
+                {% endfor %}
+            </section>
+        </div>
+    </div>
+</main>
+{% endblock %}

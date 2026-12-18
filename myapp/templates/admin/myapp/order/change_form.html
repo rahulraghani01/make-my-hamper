@@ -1,0 +1,76 @@
+{% extends "admin/change_form.html" %}
+{% load admin_ui %}
+
+{% block object-tools-items %}
+  {% if order_obj %}
+  <li><a href="{% url 'admin:order_invoice' order_obj.pk %}" target="_blank" class="mmh-tool-primary"><i class="fa-regular fa-print"></i>Invoice</a></li>
+  <li><a href="{% url 'admin:order_invoice' order_obj.pk %}?slip=1" target="_blank"><i class="fa-regular fa-box-taped"></i>Packing slip</a></li>
+  <li><a href="mailto:{{ order_obj.customer_email }}?subject=Your order {{ order_obj.order_number }}"><i class="fa-regular fa-envelope"></i>Email customer</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
+
+{% block form_top %}
+{% if order_obj %}
+<div class="mmh-order-hero">
+  <article class="mmh-card"><div class="mmh-card__body" style="padding:20px">
+    <div class="mmh-order-hero__top">
+      <span class="mmh-badge mmh-badge--{{ status_tone }}">{{ order_obj.get_status_display }}</span>
+      <span class="mmh-badge mmh-badge--{{ payment_tone }}"><i class="fa-solid {% if order_obj.payment_method == 'cod' %}fa-money-bill-wave{% else %}fa-credit-card{% endif %}"></i>{{ order_obj.get_payment_method_display }} · {{ order_obj.get_payment_status_display }}</span>
+      <span class="mmh-muted" style="font-size:12.5px">Placed {{ order_obj.created_at|date:"j M Y, g:i A" }} · {{ order_obj.created_at|timesince }} ago</span>
+    </div>
+    <div class="mmh-order-hero__total">{{ order_obj.grand_total|inr:2 }}</div>
+    <div class="mmh-muted" style="font-size:13px">{{ order_items|length }} line{{ order_items|length|pluralize }} · {{ order_obj.customer_name }}{% if order_obj.is_guest %} · <span class="mmh-badge mmh-badge--violet" title="Placed without an account - use the email or phone to reach the customer">Guest checkout</span>{% endif %}{% if customer_orders > 1 %} · <span class="mmh-badge mmh-badge--violet">Repeat customer · {{ customer_orders }} orders</span>{% endif %}</div>
+    <div class="mmh-timeline" aria-label="Order progress">
+      {% for s in steps %}<div class="mmh-timeline__step is-{{ s.state }}">{{ s.label }}</div>{% endfor %}
+    </div>
+    <div class="mmh-quick">
+      {% if perms.myapp.change_order and order_obj.status != "cancelled" %}
+        <label class="mmh-muted" style="font-size:12.5px;font-weight:600;align-self:center">Quick status:</label>
+        <select class="mmh-status-select mmh-tone--{{ status_tone }}" data-url="{% url 'admin:order_status' order_obj.pk %}" data-current="{{ order_obj.status }}" aria-label="Change status">
+          {% for value, label in order_obj.STATUS_CHOICES %}<option value="{{ value }}"{% if value == order_obj.status %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      {% endif %}
+      {% if can_collect and perms.myapp.change_order %}
+        <button type="button" class="mmh-btn mmh-btn--ghost mmh-btn--sm" data-collect-url="{% url 'admin:order_collect' order_obj.pk %}"><i class="fa-regular fa-hand-holding-dollar"></i>Record cash received</button>
+      {% endif %}
+      <a class="mmh-btn mmh-btn--ghost mmh-btn--sm" href="tel:+91{{ order_obj.customer_phone }}"><i class="fa-regular fa-phone"></i>Call</a>
+      <a class="mmh-btn mmh-btn--ghost mmh-btn--sm" href="https://wa.me/91{{ order_obj.customer_phone }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>
+    </div>
+  </div></article>
+
+  <article class="mmh-card"><div class="mmh-card__body" style="padding:20px">
+    <div class="mmh-address">
+      <div class="mmh-muted" style="font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Ship to</div>
+      <strong>{{ order_obj.shipping_name }}</strong> · {{ order_obj.shipping_phone }}<br>{{ order_obj.shipping_address }}
+      {% if order_obj.order_notes %}<div class="mmh-note" style="margin-top:10px"><i class="fa-regular fa-note-sticky"></i><div>{{ order_obj.order_notes }}</div></div>{% endif %}
+    </div>
+    <dl class="mmh-kv" style="margin-top:16px">
+      <dt>Items at original price</dt><dd>{{ order_obj.subtotal|inr:2 }}</dd>
+      <dt>Discount</dt><dd class="mmh-good">-{{ order_obj.discount_total|inr:2 }}</dd>
+      {% if order_obj.coupon_discount %}<dt>Coupon <code>{{ order_obj.coupon_code }}</code></dt><dd class="mmh-good">-{{ order_obj.coupon_discount|inr:2 }}</dd>{% endif %}
+      <dt>Shipping</dt><dd>{% if order_obj.shipping_charge %}{{ order_obj.shipping_charge|inr:2 }}{% else %}Free{% endif %}</dd>
+      <hr>
+      <dt>Total</dt><dd class="is-total">{{ order_obj.grand_total|inr:2 }}</dd>
+    </dl>
+  </div></article>
+</div>
+
+<article class="mmh-card" style="margin-bottom:20px">
+  <div class="mmh-card__head"><div><h2>Items</h2></div></div>
+  <div class="mmh-card__body" style="padding:12px 0 0"><div class="mmh-table-wrap"><table class="mmh-table">
+    <thead><tr><th>Hamper</th><th class="is-num">Unit price</th><th class="is-num">Qty</th><th class="is-num">Line total</th></tr></thead>
+    <tbody>{% for item in order_items %}<tr>
+      <td><div class="mmh-person">{% if item.product %}<img class="mmh-thumb mmh-thumb--sm" src="{{ item.product.image_url }}" alt="">{% elif item.custom_hamper %}<img class="mmh-thumb mmh-thumb--sm" src="{{ item.custom_hamper.container.image_url }}" alt="">{% endif %}
+        <div class="mmh-cell">{% if item.product %}<a href="{% url 'admin:myapp_product_change' item.product.pk %}"><strong>{{ item.product_name }}</strong></a>{% else %}<strong>{{ item.product_name }}</strong>{% endif %}
+        <small>{{ item.sku }}{% if item.product %} · {{ item.product.stock_quantity }} in stock{% endif %}</small>
+        {% if item.details_list %}<div class="mmh-custom-list">{% for row in item.details_list %}<span>{{ row }}</span>{% endfor %}</div>{% endif %}
+        {% if item.gift_message %}<div class="mmh-gift"><i class="fa-regular fa-message-heart"></i> “{{ item.gift_message }}”</div>{% endif %}</div></div></td>
+      <td class="is-num">{% if item.unit_original_price != item.unit_price %}<s class="mmh-muted">{{ item.unit_original_price|inr:2 }}</s> {% endif %}{{ item.unit_price|inr:2 }}</td>
+      <td class="is-num">{{ item.quantity }}</td>
+      <td class="is-num"><strong>{{ item.line_total|inr:2 }}</strong></td>
+    </tr>{% endfor %}</tbody>
+  </table></div></div>
+</article>
+{% endif %}
+{% endblock %}

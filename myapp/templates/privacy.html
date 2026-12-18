@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block title %}Privacy Policy | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="Privacy Policy" %}
+    <div class="container">
+        <article class="mmh-prose">
+            <p>Your privacy matters to us. This policy explains what information Make My Hamper collects, how we use it, and the choices you have.</p>
+
+            <h2>Information we collect</h2>
+            <ul>
+                <li><strong>Account details</strong> - your name, email address, mobile number and city.</li>
+                <li><strong>Delivery details</strong> - recipient names, phone numbers and addresses you save or use at checkout.</li>
+                <li><strong>Order details</strong> - the hampers you buy, gift messages and order notes.</li>
+                <li><strong>Messages</strong> - enquiries you send through our contact form and newsletter sign-ups.</li>
+            </ul>
+
+            <h2>Payments</h2>
+            <p>Online payments are processed by our payment partner. We do not receive or store your card number, CVV, UPI PIN or net-banking credentials - we only keep the payment reference needed to confirm your order.</p>
+
+            <h2>How we use your information</h2>
+            <ul>
+                <li>To process, deliver and support your orders.</li>
+                <li>To respond to your enquiries and custom hamper requests.</li>
+                <li>To send newsletters and offers, only if you have subscribed. You can unsubscribe anytime.</li>
+                <li>To keep our website secure and improve our service.</li>
+            </ul>
+
+            <h2>Sharing</h2>
+            <p>We share delivery details with our courier partners only to deliver your hamper. We never sell your personal information.</p>
+
+            <h2>Your choices</h2>
+            <p>You can update your profile and saved addresses from <a href="/user-profile" class="mmh-link">My Account</a>. To request a copy or deletion of your data, please <a href="/contact" class="mmh-link">contact us</a>.</p>
+        </article>
+    </div>
+</main>
+{% endblock %}

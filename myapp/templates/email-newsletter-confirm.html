@@ -1,0 +1,9 @@
+{% extends 'email-base.html' %}
+{% block content %}
+<h1 class="mmh-h1" style="margin:0 0 14px;font-family:'Playfair Display',Georgia,serif;font-size:34px;line-height:1.15;font-weight:600;color:#3f2a38;">Confirm your subscription</h1>
+<p style="margin:0;">Thanks for wanting to hear from {{ store_name }}! Tap the button below and we'll start sending you new collections, festive edits and gifting ideas. No spam, and you can leave any time.</p>
+{% include 'email-button.html' with url=confirm_url label="Yes, Subscribe Me" %}
+<p style="clear:both;margin:24px 0 0;font-size:13px;color:#6e5d67;">The link works for 7 days. If you didn't sign up, just ignore this email and you won't hear from us.</p>
+<p style="margin:18px 0 0;font-size:12px;color:#6e5d67;word-break:break-all;">Button not working? Copy this link into your browser:<br><a href="{{ confirm_url }}" style="color:#9a4a6b;">{{ confirm_url }}</a></p>
+{% endblock %}
+{% block footer_note %}You're receiving this email because this address was entered in the newsletter form on {{ store_name }}.{% endblock %}

@@ -1,0 +1,10 @@
+{% autoescape off %}Hi,
+
+Thanks for wanting to hear from {{ store_name }}! Confirm your subscription here (the link works for 7 days):
+{{ confirm_url }}
+
+If you didn't sign up, just ignore this email and you won't hear from us.
+
+Warm regards,
+Team {{ store_name }}
+{% endautoescape %}
