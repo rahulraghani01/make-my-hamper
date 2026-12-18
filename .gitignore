@@ -19,3 +19,6 @@ venv/
 
 # Vercel
 .vercel/
+
+.vercel
+.env*
