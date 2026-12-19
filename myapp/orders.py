@@ -10,7 +10,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
-from .emails import send_order_confirmation, send_order_status_update, send_paid_after_cancel_alert
+from .emails import send_order_confirmation, send_order_status_update
 from .models import Order, Payment, Product
 
 logger = logging.getLogger(__name__)
@@ -25,7 +25,8 @@ def restock(order):
             restock_custom_hamper(item.custom_hamper)
 
 
-def cancel_order(order_id, reason="Order cancelled", notify=True, request=None, only_if_unpaid_pending=False):
+def cancel_order(order_id, reason="Order cancelled", notify=True, request=None, only_if_unpaid_pending=False,
+                 refund=False):
     """Cancels an order, returns its stock and closes open payment attempts.
 
     Returns the order, or None when it does not exist, is already cancelled, or (with
@@ -45,6 +46,10 @@ def cancel_order(order_id, reason="Order cancelled", notify=True, request=None, 
         order.payments.filter(status="created").update(status="failed", failure_reason=reason[:255])
         if notify:
             transaction.on_commit(lambda: send_order_status_update(order, request))
+        if refund and order.payment_status in ("paid", "partially_refunded"):
+            # only when asked: refunds are normally a store decision (see the admin refund page)
+            from .refunds import refund_cancelled_order
+            transaction.on_commit(lambda: refund_cancelled_order(order, request))
     return order
 
 
@@ -68,12 +73,15 @@ def mark_order_paid(gateway_order_id, gateway_payment_id, amount_paise=None, req
             payment.gateway_payment_id = gateway_payment_id or payment.gateway_payment_id
             payment.failure_reason = ""
             payment.save()
-        if order.payment_status == "paid":
+        if order.payment_status in Order.PAID_STATES:
             return order, False
         order.payment_status = "paid"
         if order.status == "cancelled":
+            # paid after the order was cancelled (e.g. it timed out): refund it automatically;
+            # if that fails, the store is alerted to refund it by hand
             order.save(update_fields=["payment_status", "updated_at"])
-            transaction.on_commit(lambda: send_paid_after_cancel_alert(order))
+            from .refunds import refund_cancelled_order
+            transaction.on_commit(lambda: refund_cancelled_order(order, request))
             return order, False
         if order.status == "pending":
             order.status = "confirmed"

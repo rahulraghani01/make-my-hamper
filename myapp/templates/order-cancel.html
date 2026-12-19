@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% block title %}Cancel Order {{ order.order_number }} | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="Cancel Order" %}
+
+    <div class="container">
+        <div class="mmh-refund-wrap">
+            <section class="mmh-card-box">
+                <div class="mmh-refund-head">
+                    <div>
+                        <h2>Order {{ order.order_number }}</h2>
+                        <p>We're sorry to see this one go. Please tell us why - it helps us improve.</p>
+                    </div>
+                    <span class="mmh-refund-deadline"><i class="far fa-clock"></i> {{ order.get_status_display }}</span>
+                </div>
+
+                <form method="post" enctype="multipart/form-data" class="mmh-form" data-loading novalidate>
+                    {% csrf_token %}
+                    <fieldset class="mmh-field">
+                        <legend class="mmh-legend">Why do you want to cancel?</legend>
+                        <div class="mmh-reason-grid">
+                            {% for value, label in reasons %}
+                            <label class="mmh-radio-card">
+                                <input type="radio" name="reason" value="{{ value }}"{% if form.reason == value %} checked{% endif %} required>
+                                <div class="mmh-pay-option mmh-reason">
+                                    <i class="far {% if value == 'changed_mind' %}fa-arrows-rotate{% elif value == 'ordered_by_mistake' %}fa-circle-exclamation{% elif value == 'wrong_details' %}fa-pen-to-square{% elif value == 'delivery_time' %}fa-clock{% elif value == 'better_price' %}fa-tag{% elif value == 'occasion_cancelled' %}fa-calendar-xmark{% else %}fa-circle-question{% endif %}"></i>
+                                    <div><strong>{{ label }}</strong></div>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        {% if errors.reason %}<span class="mmh-error">{{ errors.reason }}</span>{% endif %}
+                    </fieldset>
+
+                    <div class="mmh-field">
+                        <label for="c-details">Tell us more <span class="req">*</span></label>
+                        <textarea id="c-details" name="details" rows="6" required data-min-words="{{ min_words }}" aria-describedby="c-details-count" class="form-control{% if errors.details %} is-invalid{% endif %}" maxlength="3000" placeholder="Please explain in at least {{ min_words }} words why you want to cancel - e.g. the occasion date moved, the address was wrong, or you ordered by mistake. The more you tell us, the faster we can review it.">{{ form.details }}</textarea>
+                        <span class="mmh-word-count" id="c-details-count" aria-live="polite">0 / {{ min_words }} words minimum</span>
+                        {% if errors.details %}<span class="mmh-error">{{ errors.details }}</span>{% endif %}
+                    </div>
+
+                    <div class="mmh-field">
+                        <label for="r-photos">Photos <span class="opt">(optional, up to 3)</span></label>
+                        <label class="mmh-dropzone{% if errors.photos %} is-invalid{% endif %}" for="r-photos">
+                            <i class="far fa-camera"></i>
+                            <span><strong>Add photos or screenshots</strong><small>JPG, PNG or WEBP, up to 8 MB each</small></span>
+                            <input type="file" id="r-photos" name="photos" accept="image/jpeg,image/png,image/webp" multiple>
+                        </label>
+                        <div class="mmh-photo-previews" id="photo-previews" aria-live="polite"></div>
+                        {% if errors.photos %}<span class="mmh-error">{{ errors.photos }}</span>{% endif %}
+                    </div>
+
+                    {% if review %}
+                    <div class="mmh-cancel-note"><i class="far fa-shield-check"></i><div><strong>Your order will be put on hold and reviewed.</strong> Because this order is already paid, our team checks every cancellation against our <a href="/return-policy" class="mmh-link" target="_blank">Refund &amp; Cancellation Policy</a> and replies within 1 business day. If approved, the order is cancelled and refunded to your original payment method.</div></div>
+                    {% else %}
+                    <div class="mmh-cancel-note"><i class="far fa-circle-info"></i><div><strong>Your order will be cancelled right away.</strong> {% if order.payment_method == 'cod' %}You haven't paid anything yet, so there's nothing to refund.{% else %}No payment was taken for this order.{% endif %}</div></div>
+                    {% endif %}
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <button type="submit" class="mmh-btn">{% if review %}Send Cancellation Request{% else %}Cancel Order{% endif %}</button>
+                        <a href="/orders/{{ order.order_number }}" class="mmh-link ms-2">Keep my order</a>
+                    </div>
+                </form>
+            </section>
+
+            <aside class="mmh-card-box mmh-refund-aside">
+                <h3>{% if review %}What happens next{% else %}Good to know{% endif %}</h3>
+                {% if review %}
+                <ol class="mmh-steps">
+                    <li><strong>On hold</strong><span>We pause your order so it isn't packed while we review.</span></li>
+                    <li><strong>We review</strong><span>Our team checks your request within 1 business day and emails you.</span></li>
+                    <li><strong>Cancelled &amp; refunded</strong><span>If approved, the refund goes to your original payment method in 5-7 business days (UPI is often faster).</span></li>
+                </ol>
+                {% else %}
+                <ul class="mmh-steps mmh-steps--plain">
+                    <li><strong>Any coupon is returned</strong><span>You can use it again on your next order.</span></li>
+                    <li><strong>Changed your mind?</strong><span>You can always place a new order - your cart and wishlist are saved.</span></li>
+                </ul>
+                {% endif %}
+                <p class="mmh-fineprint mb-0">Read our <a href="/return-policy" class="mmh-link">Refund &amp; Cancellation Policy</a>.</p>
+            </aside>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var area = document.getElementById('c-details'), out = document.getElementById('c-details-count');
+    var min = parseInt(area.getAttribute('data-min-words'), 10) || 0;
+    var count = function () {
+        var n = area.value.split(/\s+/).filter(function (w) { return /[\p{L}\p{N}]/u.test(w); }).length;
+        out.textContent = n + ' / ' + min + ' words' + (n >= min ? ' \u2713' : ' minimum');
+        out.classList.toggle('is-done', n >= min);
+        area.setCustomValidity(n >= min ? '' : 'Please write at least ' + min + ' words (' + n + ' so far).');
+    };
+    area.addEventListener('input', count); count();
+})();
+(function () {
+    var input = document.getElementById('r-photos'), box = document.getElementById('photo-previews');
+    input.addEventListener('change', function () {
+        box.innerHTML = '';
+        if (input.files.length > 3) { box.textContent = 'Only the first 3 photos will be sent.'; }
+        Array.prototype.slice.call(input.files, 0, 3).forEach(function (file) {
+            var img = document.createElement('img');
+            img.alt = file.name; img.src = URL.createObjectURL(file);
+            box.appendChild(img);
+        });
+    });
+})();
+</script>
+{% endblock %}

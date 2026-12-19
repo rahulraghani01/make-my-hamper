@@ -1,40 +1,70 @@
 {% extends 'base.html' %}
-{% block title %}Return & Refund Policy | Make My Hamper{% endblock %}
+{% block title %}Refund & Cancellation Policy | Make My Hamper{% endblock %}
 {% block main %}
 <main class="main">
-    {% include 'page-head.html' with head_title="Return & Refund Policy" %}
+    {% include 'page-head.html' with head_title="Refund & Cancellation Policy" %}
     <div class="container">
         <article class="mmh-prose">
-            <p>Every hamper is hand-packed for a specific person and moment, and many contain food and perishable items. Because of this, we handle returns a little differently - but we always want you to be happy with your gift.</p>
+            <p>Every hamper is hand-packed for a special person and moment, and many contain food. That's why our policy is a little different from a regular store - but if something isn't right, we will always make it right.</p>
 
-            <h2>Damaged, defective or incorrect hampers</h2>
+            <div class="mmh-policy-summary">
+                <div><i class="far fa-circle-check"></i><strong>Full refund</strong><span>Approved cancellations before packing starts, or a hamper that arrives damaged or wrong.</span></div>
+                <div><i class="far fa-camera"></i><strong>Report within 48 hours</strong><span>Use <em>Report a Problem</em> on your order page, with photos.</span></div>
+                <div><i class="far fa-clock"></i><strong>Refunded in 5-7 days</strong><span>Back to your original payment method. UPI is often faster.</span></div>
+            </div>
+
+            <h2>1. Cancelling an order</h2>
             <ul>
-                <li>If your hamper arrives damaged, has a defective item, or is not what you ordered, contact us within <strong>48 hours of delivery</strong>.</li>
-                <li>Please share your order number and clear photos of the outer box, the hamper and the affected item.</li>
-                <li>After review, we will send a replacement or issue a refund for the affected item(s) or the full order.</li>
+                <li><strong>Before packing starts</strong> (order status <em>Pending</em> or <em>Confirmed</em>): tap <em>Cancel Order</em> on your order page - <a href="/orders" class="mmh-link">My Orders</a> or <a href="/track-order" class="mmh-link">Track Order</a> - and tell us why. Photos are optional.</li>
+                <li><strong>Not paid yet</strong> (Cash on Delivery, or an online payment that wasn't completed): the order is cancelled right away.</li>
+                <li><strong>Already paid</strong>: your order is put on hold and our team reviews the request against this policy within 1 business day. If approved, the order is cancelled and refunded to your original payment method. If we can't approve it, we'll explain why by email and your order goes ahead as normal.</li>
+                <li><strong>After packing has started</strong> (<em>Processing</em>): please <a href="/contact" class="mmh-link">contact us</a>. If we can still stop the order, we refund it minus a packing charge of up to 10% of the order value.</li>
+                <li><strong>After dispatch</strong> (<em>Shipped</em>): the order can't be cancelled, as the courier has already been paid. We're happy to help change the delivery date or address where the courier allows it.</li>
             </ul>
 
-            <h2>Items that cannot be returned</h2>
+            <h2>2. Full refund (100%)</h2>
             <ul>
-                <li>Food, chocolates, cakes, sweets and other perishable items.</li>
-                <li>Personalised or customised hampers, unless they arrive damaged or incorrect.</li>
-                <li>Hampers that have been opened and used, other than to check for damage.</li>
+                <li>Your cancellation request is approved before packing starts.</li>
+                <li>We can't fulfil your order - for example, an item is out of stock or we can't deliver to your pincode.</li>
+                <li>Your hamper arrives <strong>damaged, spoiled or completely wrong</strong>, reported within 48 hours of delivery with photos. You can choose a replacement instead.</li>
+                <li>Your hamper is lost in transit and never delivered.</li>
+                <li>You were charged but the order didn't go through, you were charged twice, or you paid for an order that had already been cancelled - these are refunded automatically or the same day.</li>
             </ul>
 
-            <h2>Cancellations</h2>
+            <h2>3. Partial refund</h2>
             <ul>
-                <li>You can cancel an order from <a href="/orders" class="mmh-link">My Orders</a> while it is Pending or Confirmed and has not yet been paid online.</li>
-                <li>For prepaid orders, or orders that are already being prepared or shipped, please <a href="/contact" class="mmh-link">contact us</a> and we'll do our best to help.</li>
+                <li><strong>One item damaged or missing:</strong> we refund that item's value, or send a replacement.</li>
+                <li><strong>Late delivery that misses your occasion:</strong> if you told us the date in your order notes and we deliver late through our own fault, we refund 20-50% - or the full amount if it's more than 2 days late.</li>
+                <li><strong>Cancelled after packing started:</strong> refund minus a packing charge of up to 10%.</li>
             </ul>
 
-            <h2>Refunds</h2>
+            <h2>4. When we can't offer a refund</h2>
             <ul>
-                <li>Approved refunds for online payments are returned to the original payment method within 5-7 business days.</li>
-                <li>For Cash on Delivery orders, refunds are made by bank transfer or UPI to the account details you share with us.</li>
+                <li>The order has already been dispatched when you ask to cancel.</li>
+                <li>The delivery address or phone number given at checkout was wrong, or the recipient wasn't available after two delivery attempts. We can arrange re-delivery for a fee.</li>
+                <li>Food items have been opened or used, or you simply didn't like the taste - food can't be resold.</li>
+                <li>Personalised hampers (printed names, custom messages, <em>Build Your Hamper</em>) once packing has started, unless they arrive damaged or wrong.</li>
+                <li>Damage reported more than 48 hours after delivery, or without photos.</li>
+            </ul>
+
+            <h2>5. How to report a problem</h2>
+            <ol>
+                <li>Open your order from <a href="/orders" class="mmh-link">My Orders</a> or <a href="/track-order" class="mmh-link">Track Order</a>.</li>
+                <li>Tap <strong>Report a Problem</strong> (available for 48 hours after delivery).</li>
+                <li>Choose what went wrong, describe it, and add up to 3 photos of the outer box, the hamper and the affected item. An unboxing video helps too - you can send it through our <a href="/contact" class="mmh-link">contact page</a>.</li>
+                <li>We review it within 1 business day and email you our decision. You can follow the status on your order page at any time.</li>
+            </ol>
+
+            <h2>6. How and when you get your money back</h2>
+            <ul>
+                <li><strong>Paid online</strong> (UPI, card, net banking, wallet): refunded to the same payment method. Banks usually take <strong>5-7 business days</strong> to show it; UPI is often quicker.</li>
+                <li><strong>Cash on Delivery:</strong> refunded by UPI or bank transfer to the details you give us, within <strong>3-5 business days</strong> of approval.</li>
+                <li>We email you when a refund starts and when it's complete, and the status is always shown on your order page.</li>
+                <li>Coupons used on a fully cancelled order are given back so you can use them again.</li>
             </ul>
 
             <h2>Need help?</h2>
-            <p>Reach our team through the <a href="/contact" class="mmh-link">contact page</a> and include your order number - we usually respond within one business day.</p>
+            <p>Reach our team through the <a href="/contact" class="mmh-link">contact page</a> with your order number - we usually reply within one business day. If a refund hasn't reached you 7 business days after we confirmed it, write to us and we'll trace it with the bank.</p>
         </article>
     </div>
 </main>

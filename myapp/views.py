@@ -33,7 +33,7 @@ from django.views.decorators.http import require_POST
 
 from .emails import (password_reset_token, send_contact_alert, send_newsletter_confirm, send_order_confirmation, send_password_reset_email,
                      site_url)
-from .models import (Address, BuilderItem, CartItem, Collection, ContactEnquiry, Event, HamperType, NewsletterSubscriber,
+from .models import (Address, Refund, BuilderItem, CartItem, Collection, ContactEnquiry, Event, HamperType, NewsletterSubscriber,
                      Occasion, Order, OrderItem, Payment, Product, ProductReview, Recipient, User, Wishlist)
 from . import builder
 from . import coupons, otp, throttle
@@ -925,6 +925,8 @@ def checkout(request):
         payment_method = request.POST.get("payment_method")
         if payment_method not in ("cod", "online") or (payment_method == "online" and not razorpay_enabled()):
             errors["payment_method"] = "Please choose a payment method."
+        elif payment_method == "online" and summary["grand_total"] < MIN_ONLINE_AMOUNT:
+            payment_method = "cod"  # nothing to collect online (Razorpay's minimum is Rs 1)
         address = None
         if user:
             contact = {"name": user.full_name, "email": user.email, "phone": user.phone}
@@ -1059,12 +1061,24 @@ def _place_order(request, user, contact, address, payment_method, notes, coupon_
     return order, ""
 
 
+MIN_ONLINE_AMOUNT = 1  # rupees: Razorpay rejects orders below 100 paise
+
+
+class RazorpayAuthError(Exception):
+    """The configured key id / secret were rejected by Razorpay (HTTP 401)."""
+
+
 def _razorpay_request(path, payload):
     auth = base64.b64encode(f"{settings.RAZORPAY_KEY_ID}:{settings.RAZORPAY_KEY_SECRET}".encode()).decode()
     req = urllib.request.Request("https://api.razorpay.com/v1/" + path, data=json.dumps(payload).encode(),
                                  headers={"Content-Type": "application/json", "Authorization": f"Basic {auth}"})
-    with urllib.request.urlopen(req, timeout=15) as response:
-        return json.loads(response.read().decode())
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            return json.loads(response.read().decode())
+    except urllib.error.HTTPError as exc:
+        if exc.code == 401:
+            raise RazorpayAuthError("Razorpay rejected the API keys - check RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET") from exc
+        raise
 
 
 def payment_page(request, order_number):
@@ -1077,12 +1091,20 @@ def payment_page(request, order_number):
         messages.error(request, "Online payment is not available right now. You can switch this order to Cash on Delivery.")
         return render(request, "payment-method.html", {"order": order, "gateway_ready": False})
 
+    amount_paise = int(round(order.grand_total * 100))
+    if amount_paise < 100:
+        messages.info(request, "There's nothing to pay online for this order, so please confirm it with Cash on Delivery.")
+        return render(request, "payment-method.html", {"order": order, "gateway_ready": False})
     payment = order.payments.filter(method="online", status="created").exclude(gateway_order_id="").first()
     if payment is None:
         try:
-            rp_order = _razorpay_request("orders", {"amount": int(order.grand_total * 100), "currency": "INR",
+            rp_order = _razorpay_request("orders", {"amount": amount_paise, "currency": "INR",
                                                     "receipt": order.order_number})
-        except (urllib.error.URLError, ValueError, KeyError) as exc:
+        except RazorpayAuthError as exc:
+            logger.error("Razorpay order creation for %s failed: %s", order.order_number, exc)
+            messages.error(request, "Online payment is not available right now. You can switch this order to Cash on Delivery.")
+            return render(request, "payment-method.html", {"order": order, "gateway_ready": False})
+        except (OSError, ValueError, KeyError) as exc:  # URLError, timeouts, connection resets
             logger.exception("Razorpay order creation failed for %s: %s", order.order_number, exc)
             messages.error(request, "We couldn't reach the payment gateway. Please try again in a moment.")
             return render(request, "payment-method.html", {"order": order, "gateway_ready": False})
@@ -1092,7 +1114,7 @@ def payment_page(request, order_number):
         payment.save()
     return render(request, "payment-method.html", {
         "order": order, "gateway_ready": True, "razorpay_key": settings.RAZORPAY_KEY_ID,
-        "razorpay_order_id": payment.gateway_order_id, "amount_paise": int(order.grand_total * 100),
+        "razorpay_order_id": payment.gateway_order_id, "amount_paise": amount_paise,
     })
 
 
@@ -1105,7 +1127,8 @@ def payment_verify(request, order_number):
     rp_payment_id = clean(request.POST.get("razorpay_payment_id"), 100)
     signature = clean(request.POST.get("razorpay_signature"), 200)
     payment = order.payments.filter(gateway_order_id=rp_order_id).first() if rp_order_id else None
-    if payment is None or not razorpay_enabled():
+    failure_report = bool(request.POST.get("error_description"))
+    if payment is None or not razorpay_enabled() or (not failure_report and not (rp_payment_id and signature)):
         messages.error(request, "We couldn't verify this payment. Please try again.")
         return redirect(f"/payment/{order.order_number}")
 
@@ -1114,8 +1137,8 @@ def payment_verify(request, order_number):
     if rp_payment_id and hmac.compare_digest(expected, signature):
         order, _ = mark_order_paid(rp_order_id, rp_payment_id, request=request)
         if order.status == "cancelled":
-            messages.warning(request, "We received your payment, but this order had already been cancelled. "
-                                      "Our team will refund it or contact you shortly.")
+            messages.warning(request, "We received your payment, but this order had already been cancelled, "
+                                      "so we've started a full refund to your original payment method.")
             return redirect(f"/orders/{order.order_number}")
         messages.success(request, "Payment received - thank you! Your order is confirmed.")
         return redirect(f"/order-success/{order.order_number}")
@@ -1151,6 +1174,11 @@ def razorpay_webhook(request):
     except (ValueError, AttributeError):
         return JsonResponse({"error": "Malformed payload"}, status=400)
 
+    if event in ("refund.processed", "refund.failed"):
+        from .refunds import apply_gateway_event
+        refund_entity = payload.get("payload", {}).get("refund", {}).get("entity", {})
+        apply_gateway_event(event, refund_entity if isinstance(refund_entity, dict) else {})
+        return JsonResponse({"status": "ok"})
     if not rp_order_id:
         return JsonResponse({"status": "ignored"})
     if event in ("payment.captured", "order.paid"):
@@ -1215,21 +1243,134 @@ def order_detail(request, order_number):
     user = get_current_user(request)
     return render(request, "order-detail.html", {
         "order": order, "items": order.items.select_related("product").prefetch_related("product__images"),
+        "refunds": list(order.refunds.all()),
+        "pending_cancellation": order.pending_cancellation,
         "timeline": timeline, "owner_view": bool(user and order.user_id == user.id),
     })
 
 
-@require_POST
+REFUND_PHOTO_MAX_BYTES = 8 * 1024 * 1024
+
+
+def _uploaded_photos(request, errors):
+    """Up to 3 real images (JPG / PNG / WEBP, under 8 MB) from the "photos" field."""
+    photos = [f for f in request.FILES.getlist("photos") if f][:3]
+    for f in photos:
+        if f.size > REFUND_PHOTO_MAX_BYTES or not is_real_image(f):
+            errors["photos"] = "Photos must be JPG, PNG or WEBP images under 8 MB."
+            break
+    return photos
+
+
+def _attach_photos(refund, photos):
+    for field, f in zip(("photo1", "photo2", "photo3"), photos):
+        f.seek(0)
+        setattr(refund, field, f)
+
+
+CANCEL_MIN_WORDS = 50
+
+
+def _word_count(text):
+    """Words that contain at least one letter or digit (so '- - -' or '!!!' don't count)."""
+    return sum(1 for w in (text or "").split() if any(ch.isalnum() for ch in w))
+
+
 def order_cancel(request, order_number):
+    """Cancel page: the customer says why (photos optional).
+
+    Unpaid orders are cancelled straight away. Paid orders become a cancellation request: the order
+    is held and the store reviews it, then approves (cancel + refund under the policy) or declines
+    (the order goes ahead)."""
     order = _accessible_order(request, order_number)
     if order is None:
-        return not_found(request)
+        return not_found(request, message="We couldn't find that order.")
     if not order.can_cancel:
-        messages.error(request, "This order can no longer be cancelled online. Please contact us for help.")
+        if order.pending_cancellation:
+            messages.info(request, "We already have your cancellation request - we'll reply within 1 business day.")
+        else:
+            messages.error(request, "This order can no longer be cancelled online. Please contact us for help.")
         return redirect(f"/orders/{order.order_number}")
-    cancel_order(order.pk, reason="Cancelled by customer", request=request)
-    messages.success(request, f"Order {order.order_number} has been cancelled.")
-    return redirect(f"/orders/{order.order_number}")
+
+    review = order.cancel_needs_review
+    form, errors = {"reason": "", "details": ""}, {}
+    if request.method == "POST":
+        form = {"reason": request.POST.get("reason", ""), "details": clean(request.POST.get("details"), 3000)}
+        if form["reason"] not in Refund.CANCEL_REASONS:
+            errors["reason"] = "Please choose a reason."
+        words = _word_count(form["details"])
+        if words < CANCEL_MIN_WORDS:
+            errors["details"] = (f"Please explain your reason in at least {CANCEL_MIN_WORDS} words "
+                                 f"(you've written {words}).")
+        photos = _uploaded_photos(request, errors)
+        if not errors:
+            Order.objects.filter(pk=order.pk).update(cancel_reason=form["reason"], cancel_note=form["details"])
+            if not review:
+                cancel_order(order.pk, reason="Cancelled by customer", request=request, refund=False)
+                messages.success(request, f"Order {order.order_number} has been cancelled.")
+                return redirect(f"/orders/{order.order_number}")
+            refund = Refund(order=order, kind="cancellation", reason=form["reason"], details=form["details"],
+                            method="razorpay" if order.payment_method == "online" else "manual",
+                            amount_requested=order.refundable_amount, status="requested")
+            _attach_photos(refund, photos)
+            refund.save()
+            from .emails import send_refund_alert, send_refund_update
+            send_refund_update(refund, request)
+            send_refund_alert(refund, "New cancellation request - please review before packing", request)
+            messages.success(request, "Your cancellation request has been sent. We'll review it and reply within "
+                                      "1 business day - your order is on hold until then.")
+            return redirect(f"/orders/{order.order_number}")
+        messages.error(request, "Please check the highlighted details.")
+    return render(request, "order-cancel.html", {
+        "order": order, "form": form, "errors": errors, "review": review, "min_words": CANCEL_MIN_WORDS,
+        "reasons": [(k, v) for k, v in Refund.REASONS if k in Refund.CANCEL_REASONS],
+    })
+
+
+def refund_request(request, order_number):
+    """'Report a problem' for a delivered order: reason, details, photos (and UPI details for cash orders)."""
+    order = _accessible_order(request, order_number)
+    if order is None:
+        return not_found(request, message="We couldn't find that order.")
+    if not order.can_report_problem:
+        if order.open_refund_request:
+            messages.info(request, "We already have your request for this order - we'll reply within 1 business day.")
+        else:
+            messages.error(request, f"Problems can be reported online within {Order.REFUND_WINDOW_HOURS} hours of "
+                                    "delivery. Please contact us and we'll do our best to help.")
+        return redirect(f"/orders/{order.order_number}")
+
+    reasons = [(k, v) for k, v in Refund.REASONS if k in Refund.CUSTOMER_REASONS]
+    cash = order.payment_method == "cod"
+    form, errors = {"reason": "", "details": "", "payout_details": ""}, {}
+    if request.method == "POST":
+        form = {"reason": request.POST.get("reason", ""), "details": clean(request.POST.get("details"), 1000),
+                "payout_details": clean(request.POST.get("payout_details"), 200)}
+        photos = _uploaded_photos(request, errors)
+        if form["reason"] not in Refund.CUSTOMER_REASONS:
+            errors["reason"] = "Please tell us what went wrong."
+        if len(form["details"]) < 10:
+            errors["details"] = "Please describe the problem in a sentence or two."
+        if form["reason"] in Refund.PHOTO_REASONS and not photos:
+            errors["photos"] = "Please add at least one photo of the problem (box, hamper or item)."
+        if cash and len(form["payout_details"]) < 5:
+            errors["payout_details"] = "Enter the UPI ID (or bank account and IFSC) to send your refund to."
+        if not errors:
+            refund = Refund(order=order, kind="request", reason=form["reason"], details=form["details"],
+                            payout_details=form["payout_details"], method="manual" if cash else "razorpay",
+                            amount_requested=order.refundable_amount or None, status="requested")
+            _attach_photos(refund, photos)
+            refund.save()
+            from .emails import send_refund_alert, send_refund_update
+            send_refund_update(refund, request)
+            send_refund_alert(refund, "New refund request", request)
+            messages.success(request, "Thank you - we've received your request and will reply within 1 business day.")
+            return redirect(f"/orders/{order.order_number}")
+        messages.error(request, "Please check the highlighted details.")
+    return render(request, "refund-request.html", {
+        "order": order, "reasons": reasons, "form": form, "errors": errors, "cash": cash,
+        "photo_reasons": Refund.PHOTO_REASONS, "deadline": order.problem_report_deadline,
+    })
 
 
 TRACK_ATTEMPTS_LIMIT = 10      # failed look-ups allowed per visitor IP ...
@@ -1713,7 +1854,8 @@ def chat_api(request):
     if request.method == "GET":
         return JsonResponse({"name": chatbot.BOT_NAME, "welcome": chatbot.WELCOME,
                              "suggestions": chatbot.WELCOME_SUGGESTIONS,
-                             "messages": chatbot.transcript(request.session)})
+                             "messages": chatbot.transcript(request.session),
+                             "last_suggestions": chatbot.last_suggestions(request.session)})
     if request.method != "POST":
         return JsonResponse({"error": "Method not allowed."}, status=405)
     try:
@@ -1734,6 +1876,7 @@ def chat_reset(request):
     from . import chatbot
     request.session.pop(chatbot.HISTORY_KEY, None)
     request.session.pop(chatbot.SEARCH_KEY, None)
+    request.session.pop(chatbot.CHIPS_KEY, None)
     return JsonResponse({"ok": True})
 
 
@@ -1798,4 +1941,5 @@ def cron_release_unpaid(request):
         return HttpResponse(status=401)
     from .orders import release_unpaid_orders
     released = release_unpaid_orders(settings.UNPAID_ORDER_TIMEOUT_MINUTES)
-    return JsonResponse({"released": released})
+    from .refunds import sync_processing_refunds
+    return JsonResponse({"released": released, "refunds_updated": sync_processing_refunds()})

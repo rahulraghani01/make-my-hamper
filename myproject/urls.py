@@ -79,6 +79,7 @@ urlpatterns = [
     path("orders", order_list),
     path("orders/<str:order_number>", order_detail),
     path("orders/<str:order_number>/cancel", order_cancel),
+    path("orders/<str:order_number>/report-problem", refund_request),
 
     # addresses
     path("addresses", address_list),

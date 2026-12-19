@@ -37,6 +37,7 @@ logger = logging.getLogger(__name__)
 
 BOT_NAME = "Siya"
 HISTORY_KEY = "hami_history"
+CHIPS_KEY = "hami_chips"       # quick replies under the last answer
 SEARCH_KEY = "hami_search"     # what the customer is looking for so far (budget, occasion, person, gender ...)
 HISTORY_TURNS = 12            # messages kept in the session (user + assistant)
 MAX_MESSAGE_LENGTH = 600
@@ -389,6 +390,44 @@ def gemini_enabled():
     return bool(getattr(settings, "GEMINI_API_KEY", ""))
 
 
+RETRYABLE = {429, 500, 502, 503, 504}   # busy / overloaded: worth trying the backup model
+BUSY_KEY = "gemini-busy:{model}"
+
+
+def _gemini_models():
+    models = [settings.GEMINI_MODEL] + [m for m in getattr(settings, "GEMINI_FALLBACK_MODELS", []) if m]
+    models = list(dict.fromkeys(models))
+    # a model that was just overloaded is tried last for a few minutes, so customers don't wait on it each time
+    fresh = [m for m in models if not cache.get(BUSY_KEY.format(model=m))]
+    return fresh + [m for m in models if m not in fresh]
+
+
+def _post_with_fallback(payload):
+    """Sends the request to the main model; if Google says it is busy or it times out, tries the backups."""
+    models = _gemini_models()
+    last = None
+    for i, model in enumerate(models):
+        has_backup = i < len(models) - 1
+        timeout = settings.GEMINI_PRIMARY_TIMEOUT if has_backup else settings.GEMINI_TIMEOUT
+        request = urllib.request.Request(
+            GEMINI_URL.format(model=model), data=payload,
+            headers={"Content-Type": "application/json", "x-goog-api-key": settings.GEMINI_API_KEY},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return json.loads(response.read().decode())
+        except urllib.error.HTTPError as exc:
+            logger.error("Gemini API error %s (%s): %s", exc.code, model, exc.read().decode(errors="replace")[:300])
+            last = AssistantUnavailable(f"HTTP {exc.code}")
+            if exc.code not in RETRYABLE and exc.code != 404:
+                raise last from exc   # e.g. a bad API key: another model won't help
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+            logger.error("Gemini API unreachable (%s): %s", model, exc)
+            last = AssistantUnavailable(str(exc))
+        cache.set(BUSY_KEY.format(model=model), True, 300)
+    raise last or AssistantUnavailable("no model")
+
+
 def call_gemini(system, history, message, schema):
     contents = [{"role": turn["role"], "parts": [{"text": turn["text"]}]} for turn in history]
     contents.append({"role": "user", "parts": [{"text": message}]})
@@ -398,20 +437,7 @@ def call_gemini(system, history, message, schema):
         "generationConfig": {"temperature": 0.5, "maxOutputTokens": 2048,
                              "responseMimeType": "application/json", "responseSchema": schema},
     }
-    request = urllib.request.Request(
-        GEMINI_URL.format(model=settings.GEMINI_MODEL), data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json", "x-goog-api-key": settings.GEMINI_API_KEY},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=settings.GEMINI_TIMEOUT) as response:
-            data = json.loads(response.read().decode())
-    except urllib.error.HTTPError as exc:
-        logger.error("Gemini API error %s: %s", exc.code, exc.read().decode(errors="replace")[:500])
-        raise AssistantUnavailable(f"HTTP {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        logger.error("Gemini API unreachable: %s", exc)
-        raise AssistantUnavailable(str(exc)) from exc
-
+    data = _post_with_fallback(json.dumps(body).encode())
     if data.get("promptFeedback", {}).get("blockReason"):
         return {"intent": "off_topic", "reply": OFF_TOPIC_REPLY, "product_ids": [], "suggestions": []}
     candidate = (data.get("candidates") or [{}])[0]
@@ -706,7 +732,11 @@ def answer_offline(history, message, state=None):
 # Public entry point
 # --------------------------------------------------------------------------- #
 def product_cards(ids):
-    ids = list(dict.fromkeys(_ints(ids)))[:MAX_PRODUCTS]
+    return product_cards_all(list(dict.fromkeys(_ints(ids)))[:MAX_PRODUCTS])
+
+
+def product_cards_all(ids):
+    ids = list(dict.fromkeys(_ints(ids)))
     products = {p.id: p for p in Product.active.prefetch_related("images").filter(id__in=ids)}
     return [{
         "id": p.id, "name": p.name, "url": p.url, "image": p.image_url,
@@ -751,14 +781,33 @@ def chat(session, message):
     session[HISTORY_KEY] = (history + [
         {"role": "user", "text": message},
         # remembered so follow-ups like "the second one" or "cheaper ones" make sense
-        {"role": "model", "text": reply + (f"\n[Shown hampers: {shown}]" if shown else "")},
+        {"role": "model", "text": reply + (f"\n[Shown hampers: {shown}]" if shown else ""),
+         "ids": [c["id"] for c in cards]},  # so the cards can be re-drawn after a page load
     ])[-HISTORY_TURNS:]
-    return {"reply": reply, "products": cards, "suggestions": clean_suggestions(result.get("suggestions")),
+    suggestions = clean_suggestions(result.get("suggestions"))
+    session[CHIPS_KEY] = suggestions
+    return {"reply": reply, "products": cards, "suggestions": suggestions,
             "intent": result.get("intent", ""), "source": source}
 
 
 def transcript(session):
-    """Conversation for re-drawing the widget after a page load (product cards are not re-sent)."""
-    return [{"role": "user" if turn["role"] == "user" else "bot",
-             "text": re.sub(r"\n\[Shown hampers: .*\]$", "", turn["text"], flags=re.S)}
-            for turn in get_history(session)]
+    """Conversation for re-drawing the widget after a page load, with each reply's hamper cards
+    (looked up again, so prices and stock are current; hampers no longer sold are left out)."""
+    history = get_history(session)
+    all_ids = [i for turn in history for i in _ints(turn.get("ids"))]
+    cards = {c["id"]: c for c in product_cards_all(all_ids)}
+    out = []
+    for turn in history:
+        item = {"role": "user" if turn["role"] == "user" else "bot",
+                "text": re.sub(r"\n\[Shown hampers: .*\]$", "", turn["text"], flags=re.S)}
+        shown = [cards[i] for i in _ints(turn.get("ids")) if i in cards]
+        if shown:
+            item["products"] = shown
+        out.append(item)
+    return out
+
+
+def last_suggestions(session):
+    """Quick-reply chips that were showing under the last answer."""
+    chips = session.get(CHIPS_KEY)
+    return clean_suggestions(chips) if isinstance(chips, list) else []

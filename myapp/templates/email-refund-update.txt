@@ -1,0 +1,22 @@
+{% autoescape off %}Hi {{ first_name }},
+
+{{ headline }}.
+{{ message }}
+
+Order:   {{ order.order_number }}
+Reason:  {{ refund.get_reason_display }}
+Status:  {{ refund.get_status_display }}{% if refund.status != "requested" and refund.status != "rejected" %}
+Amount:  Rs. {{ refund.amount|floatformat:"2g" }}{% endif %}{% if refund.reference %}
+Reference: {{ refund.reference }}{% endif %}{% if refund.store_note %}
+
+{{ refund.store_note }}{% endif %}
+{% if timing %}
+{{ timing }}
+{% endif %}{% if order_url %}
+View your order and refund: {{ order_url }}
+{% endif %}{% if store_contact.email or store_contact.phone %}
+Questions? Reach us at {% if store_contact.email %}{{ store_contact.email }}{% endif %}{% if store_contact.email and store_contact.phone %} or {% endif %}{% if store_contact.phone %}{{ store_contact.phone }}{% endif %}.
+{% endif %}
+Warm regards,
+Team {{ store_name }}
+{% endautoescape %}

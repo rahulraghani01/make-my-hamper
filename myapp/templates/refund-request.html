@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Report a Problem - Order {{ order.order_number }} | Make My Hamper{% endblock %}
+{% block main %}
+<main class="main">
+    {% include 'page-head.html' with head_title="Report a Problem" %}
+
+    <div class="container">
+        <div class="mmh-refund-wrap">
+            <section class="mmh-card-box">
+                <div class="mmh-refund-head">
+                    <div>
+                        <h2>Order {{ order.order_number }}</h2>
+                        <p>We're sorry something wasn't right. Tell us what happened and we'll make it right - usually within 1 business day.</p>
+                    </div>
+                    {% if deadline %}<span class="mmh-refund-deadline"><i class="far fa-clock"></i> Report by {{ deadline|date:"j M, g:i A" }}</span>{% endif %}
+                </div>
+
+                <form method="post" enctype="multipart/form-data" class="mmh-form" data-loading novalidate>
+                    {% csrf_token %}
+                    <fieldset class="mmh-field">
+                        <legend class="mmh-legend">What went wrong?</legend>
+                        <div class="mmh-reason-grid">
+                            {% for value, label in reasons %}
+                            <label class="mmh-radio-card">
+                                <input type="radio" name="reason" value="{{ value }}" data-needs-photo="{% if value in photo_reasons %}1{% else %}0{% endif %}"{% if form.reason == value %} checked{% endif %} required>
+                                <div class="mmh-pay-option mmh-reason">
+                                    <i class="far {% if value == 'damaged' %}fa-box-open{% elif value == 'spoiled' %}fa-cookie-bite{% elif value == 'wrong_item' %}fa-arrows-rotate{% elif value == 'missing_item' %}fa-magnifying-glass{% elif value == 'late_delivery' %}fa-clock{% else %}fa-circle-question{% endif %}"></i>
+                                    <div><strong>{{ label }}</strong></div>
+                                </div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        {% if errors.reason %}<span class="mmh-error">{{ errors.reason }}</span>{% endif %}
+                    </fieldset>
+
+                    <div class="mmh-field">
+                        <label for="r-details">Tell us more</label>
+                        <textarea id="r-details" name="details" class="form-control{% if errors.details %} is-invalid{% endif %}" maxlength="1000" required placeholder="Which item was affected, and what did you notice? Would you prefer a replacement or a refund?">{{ form.details }}</textarea>
+                        {% if errors.details %}<span class="mmh-error">{{ errors.details }}</span>{% endif %}
+                    </div>
+
+                    <div class="mmh-field">
+                        <label for="r-photos">Photos <span class="opt" id="photo-hint">(up to 3 - the outer box, the hamper and the affected item)</span></label>
+                        <label class="mmh-dropzone{% if errors.photos %} is-invalid{% endif %}" for="r-photos">
+                            <i class="far fa-camera"></i>
+                            <span><strong>Tap to add photos</strong><small>JPG, PNG or WEBP, up to 8 MB each</small></span>
+                            <input type="file" id="r-photos" name="photos" accept="image/jpeg,image/png,image/webp" multiple>
+                        </label>
+                        <div class="mmh-photo-previews" id="photo-previews" aria-live="polite"></div>
+                        {% if errors.photos %}<span class="mmh-error">{{ errors.photos }}</span>{% endif %}
+                    </div>
+
+                    {% if cash %}
+                    <div class="mmh-field">
+                        <label for="r-payout">Where should we send your refund?</label>
+                        <input type="text" id="r-payout" name="payout_details" class="form-control{% if errors.payout_details %} is-invalid{% endif %}" value="{{ form.payout_details }}" maxlength="200" placeholder="UPI ID (e.g. name@okbank) or bank account number + IFSC" autocomplete="off">
+                        {% if errors.payout_details %}<span class="mmh-error">{{ errors.payout_details }}</span>{% endif %}
+                        <small class="mmh-fineprint d-block mt-1">You paid with Cash on Delivery, so approved refunds are sent by UPI or bank transfer.</small>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                        <button type="submit" class="mmh-btn">Send Request</button>
+                        <a href="/orders/{{ order.order_number }}" class="mmh-link ms-2">Back to order</a>
+                    </div>
+                </form>
+            </section>
+
+            <aside class="mmh-card-box mmh-refund-aside">
+                <h3>What happens next</h3>
+                <ol class="mmh-steps">
+                    <li><strong>We review</strong><span>Our team checks your photos and details within 1 business day.</span></li>
+                    <li><strong>We fix it</strong><span>We send a replacement or refund the affected item(s) - or the whole order.</span></li>
+                    <li><strong>You're refunded</strong><span>{% if cash %}By UPI / bank transfer within 3-5 business days.{% else %}To your original payment method in 5-7 business days (UPI is often faster).{% endif %}</span></li>
+                </ol>
+                <p class="mmh-fineprint mb-0">Read our <a href="/return-policy" class="mmh-link">Refund &amp; Cancellation Policy</a>.</p>
+            </aside>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var input = document.getElementById('r-photos'), box = document.getElementById('photo-previews');
+    var hint = document.getElementById('photo-hint');
+    input.addEventListener('change', function () {
+        box.innerHTML = '';
+        if (input.files.length > 3) { box.textContent = 'Only the first 3 photos will be sent.'; }
+        Array.prototype.slice.call(input.files, 0, 3).forEach(function (file) {
+            var img = document.createElement('img');
+            img.alt = file.name; img.src = URL.createObjectURL(file);
+            box.appendChild(img);
+        });
+    });
+    // photos are required for damage / wrong / missing / spoiled items
+    function updateHint() {
+        var picked = document.querySelector('input[name="reason"]:checked');
+        var needs = picked && picked.getAttribute('data-needs-photo') === '1';
+        hint.textContent = needs ? '(required - the outer box, the hamper and the affected item, up to 3)'
+                                 : '(optional, up to 3)';
+    }
+    document.querySelectorAll('input[name="reason"]').forEach(function (r) { r.addEventListener('change', updateHint); });
+    updateHint();
+})();
+</script>
+{% endblock %}

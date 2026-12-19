@@ -8,6 +8,7 @@ Sales:       Order, OrderItem, Payment
 Engagement:  ProductReview, ContactEnquiry, NewsletterSubscriber
 """
 import secrets
+from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.contrib.auth.hashers import check_password, identify_hasher, make_password
@@ -500,7 +501,10 @@ class Order(models.Model):
         ("cancelled", "Cancelled"),
     ]
     PAYMENT_METHODS = [("cod", "Cash on Delivery"), ("online", "Online Payment")]
-    PAYMENT_STATUS = [("pending", "Pending"), ("paid", "Paid"), ("failed", "Failed"), ("refunded", "Refunded")]
+    PAYMENT_STATUS = [("pending", "Pending"), ("paid", "Paid"), ("failed", "Failed"),
+                      ("partially_refunded", "Partly refunded"), ("refunded", "Refunded")]
+    PAID_STATES = ("paid", "partially_refunded", "refunded")  # money was received at some point
+    REFUND_WINDOW_HOURS = 48  # problems must be reported this soon after delivery
     CANCELLABLE = ("pending", "confirmed")
 
     order_number = models.CharField(max_length=24, unique=True, editable=False)
@@ -533,8 +537,12 @@ class Order(models.Model):
     grand_total = models.DecimalField(max_digits=12, decimal_places=2)
 
     payment_method = models.CharField(max_length=10, choices=PAYMENT_METHODS)
-    payment_status = models.CharField(max_length=10, choices=PAYMENT_STATUS, default="pending")
+    payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS, default="pending")
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default="pending")
+    cancel_reason = models.CharField(max_length=20, blank=True, help_text="Why the customer cancelled.")
+    cancel_note = models.TextField(blank=True, help_text="The customer's own words when cancelling.")
+    delivered_at = models.DateTimeField(null=True, blank=True, editable=False,
+                                        help_text="When the order was marked Delivered (starts the 48-hour problem-report window).")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -546,6 +554,10 @@ class Order(models.Model):
         return self.order_number
 
     def save(self, *args, **kwargs):
+        if self.status == "delivered" and self.delivered_at is None:
+            self.delivered_at = timezone.now()
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = list(kwargs["update_fields"]) + ["delivered_at"]
         if not self.access_key:
             self.access_key = secrets.token_urlsafe(24)
             if kwargs.get("update_fields") is not None:
@@ -558,7 +570,50 @@ class Order(models.Model):
 
     @property
     def can_cancel(self):
-        return self.status in self.CANCELLABLE and self.payment_status != "paid"
+        """Customers may cancel (or, for paid orders, ask to cancel) until packing starts."""
+        # one request at a time, and no new request once the store has declined one
+        return (self.status in self.CANCELLABLE and self.payment_status not in ("partially_refunded", "refunded")
+                and not self.refunds.filter(kind="cancellation", status__in=("requested", "rejected")).exists())
+
+    @property
+    def cancel_needs_review(self):
+        """Paid orders are only cancelled (and refunded) after the store reviews the request."""
+        return self.payment_status in ("paid", "partially_refunded")
+
+    @property
+    def pending_cancellation(self):
+        return self.refunds.filter(kind="cancellation", status="requested").first()
+
+    @property
+    def paid_amount(self):
+        return self.grand_total if self.payment_status in self.PAID_STATES else Decimal("0")
+
+    @property
+    def refunded_amount(self):
+        """Money already returned or on its way (refunds that are processing count, so nothing is refunded twice)."""
+        return self.refunds.filter(status__in=Refund.COMMITTED).aggregate(v=models.Sum("amount"))["v"] or Decimal("0")
+
+    @property
+    def refundable_amount(self):
+        return max(self.paid_amount - self.refunded_amount, Decimal("0"))
+
+    @property
+    def open_refund_request(self):
+        return self.refunds.filter(status="requested").first()
+
+    @property
+    def problem_report_deadline(self):
+        if self.status != "delivered":
+            return None
+        return (self.delivered_at or self.updated_at) + timedelta(hours=self.REFUND_WINDOW_HOURS)
+
+    @property
+    def can_report_problem(self):
+        """Delivered within the last 48 hours, no request waiting, and fewer than 3 reports so far."""
+        deadline = self.problem_report_deadline
+        return bool(deadline and timezone.now() <= deadline and self.payment_status != "refunded"
+                    and not self.refunds.filter(status="requested").exists()
+                    and self.refunds.filter(kind="request").count() < 3)
 
     @property
     def awaiting_online_payment(self):
@@ -617,6 +672,96 @@ class Payment(models.Model):
 
     def __str__(self):
         return f"{self.order} - {self.get_status_display()}"
+
+
+class Refund(models.Model):
+    """Money going back to a customer: an automatic refund for a cancelled prepaid order, a refund the
+    store issues from the admin, or a customer's problem report (damaged / wrong / missing items)."""
+
+    KINDS = [("cancellation", "Cancellation request"), ("request", "Problem report"), ("store", "Issued by store")]
+    REASONS = [
+        ("changed_mind", "Changed my mind"),
+        ("ordered_by_mistake", "Ordered by mistake"),
+        ("wrong_details", "Wrong address, date or hamper chosen"),
+        ("delivery_time", "Delivery won't arrive in time"),
+        ("better_price", "Found a better option"),
+        ("occasion_cancelled", "The occasion was cancelled"),
+        ("damaged", "Hamper arrived damaged"),
+        ("spoiled", "Food item spoiled or expired"),
+        ("wrong_item", "Wrong hamper or item"),
+        ("missing_item", "Item missing from the hamper"),
+        ("late_delivery", "Delivered too late for the occasion"),
+        ("not_delivered", "Hamper not delivered"),
+        ("cancelled", "Order cancelled"),
+        ("duplicate", "Charged twice"),
+        ("other", "Something else"),
+    ]
+    CUSTOMER_REASONS = ("damaged", "spoiled", "wrong_item", "missing_item", "late_delivery", "other")
+    CANCEL_REASONS = ("wrong_details", "delivery_time", "better_price",
+                      "occasion_cancelled", "other")
+    PHOTO_REASONS = ("damaged", "spoiled", "wrong_item", "missing_item")  # need photo proof
+    STATUS = [
+        ("requested", "Requested"),      # customer report waiting for the store
+        ("processing", "Processing"),    # approved; Razorpay is sending the money back
+        ("refunded", "Refunded"),
+        ("rejected", "Not approved"),
+        ("failed", "Failed"),            # gateway refused - the store must retry or refund manually
+    ]
+    COMMITTED = ("processing", "refunded")
+    METHODS = [("razorpay", "Razorpay (original payment method)"), ("manual", "UPI / bank transfer")]
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="refunds")
+    payment = models.ForeignKey(Payment, on_delete=models.SET_NULL, null=True, blank=True, related_name="refunds")
+    kind = models.CharField(max_length=15, choices=KINDS, default="store")
+    reason = models.CharField(max_length=20, choices=REASONS, default="other")
+    details = models.TextField(blank=True, help_text="What the customer told us.")
+    photo1 = models.ImageField(upload_to="refunds/", blank=True)
+    photo2 = models.ImageField(upload_to="refunds/", blank=True)
+    photo3 = models.ImageField(upload_to="refunds/", blank=True)
+    amount_requested = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    amount = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0"),
+                                 help_text="Amount refunded (or to refund).")
+    method = models.CharField(max_length=10, choices=METHODS, default="razorpay")
+    payout_details = models.CharField("Customer's UPI / bank details", max_length=200, blank=True,
+                                      help_text="Where to send a manual refund (Cash on Delivery orders).")
+    status = models.CharField(max_length=12, choices=STATUS, default="requested", db_index=True)
+    gateway_refund_id = models.CharField(max_length=100, blank=True, db_index=True)
+    reference = models.CharField("Transfer reference / UTR", max_length=100, blank=True)
+    store_note = models.CharField("Message to customer", max_length=300, blank=True,
+                                  help_text="Shown to the customer, e.g. why a request was not approved.")
+    failure_reason = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [models.CheckConstraint(condition=Q(amount__gte=0), name="refund_amount_gte_0")]
+
+    def __str__(self):
+        return f"Refund for {self.order} - {self.get_status_display()}"
+
+    @property
+    def photos(self):
+        return [p for p in (self.photo1, self.photo2, self.photo3) if p]
+
+    @property
+    def customer_status(self):
+        """One-line status for the customer."""
+        if self.status == "requested" and self.kind == "cancellation":
+            return ("We're reviewing your cancellation request - we reply within 1 business day. "
+                    "Your order is on hold until then.")
+        if self.status == "requested":
+            return "We're reviewing your request - we reply within 1 business day."
+        if self.status == "rejected" and self.kind == "cancellation":
+            return "Cancellation not approved - your order will continue as normal." + (f" {self.store_note}" if self.store_note else "")
+        if self.status == "processing":
+            return "Refund approved and on its way to your original payment method (usually 5-7 business days; UPI is often faster)."
+        if self.status == "refunded":
+            where = "your original payment method" if self.method == "razorpay" else "your UPI / bank account"
+            return f"Refunded to {where}" + (f" on {timezone.localtime(self.processed_at):%d %b %Y}." if self.processed_at else ".")
+        if self.status == "rejected":
+            return "This request was not approved." + (f" {self.store_note}" if self.store_note else "")
+        return "We're sorting out this refund - our team will contact you."
 
 
 # --------------------------------------------------------------------------- #

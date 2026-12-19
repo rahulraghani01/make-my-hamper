@@ -1118,3 +1118,31 @@ body.mmh-admin:not(.mmh-filters-open) #changelist .changelist-form-container:has
 
 .mmh-custom-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .mmh-custom-list span { padding: 2px 8px; border-radius: 6px; background: var(--mmh-surface-3, #f3f0f2); font-size: 11.5px; }
+
+/* ---------- refunds ---------- */
+.mmh-bad { color: var(--tone-critical-fg) !important; }
+.mmh-note--bad { background: var(--tone-critical-bg); }
+.mmh-note--bad i { color: var(--tone-critical-fg); }
+.mmh-linkbtn { border: 0; background: none; padding: 0; color: var(--mmh-primary); font: inherit; text-decoration: underline; cursor: pointer; }
+.mmh-refund-photos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.mmh-refund-photos img { width: 120px; height: 120px; object-fit: cover; border-radius: 12px; border: 1px solid var(--mmh-line); transition: transform .15s; }
+.mmh-refund-photos a:hover img { transform: scale(1.03); }
+.mmh-refund-form { display: grid; gap: 16px; }
+.mmh-refund-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--mmh-ink); }
+.mmh-refund-form label small, .mmh-refund-form label .mmh-muted { font-weight: 400; }
+.mmh-refund-form__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.mmh-refund-methods { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mmh-refund-methods legend { font-size: 13px; font-weight: 600; color: var(--mmh-ink); margin-bottom: 8px; padding: 0; }
+.mmh-refund-method { display: flex !important; grid-template-columns: none; align-items: flex-start; gap: 12px !important; padding: 12px 14px; border: 1px solid var(--mmh-line); border-radius: 12px; cursor: pointer; font-weight: 400 !important; }
+.mmh-refund-method:has(input:checked) { border-color: var(--mmh-primary); box-shadow: 0 0 0 1px var(--mmh-primary); background: var(--mmh-primary-soft); }
+.mmh-refund-method.is-disabled { opacity: .55; cursor: not-allowed; }
+.mmh-refund-method input { margin-top: 3px; accent-color: var(--mmh-primary); }
+.mmh-refund-method strong { display: block; font-weight: 600; }
+.mmh-refund-method small { color: var(--mmh-muted); font-size: 12.5px; }
+.mmh-refund-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.mmh-refund-hist { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--mmh-line); }
+.mmh-refund-hist:last-child { border-bottom: 0; }
+.mmh-refund-hist strong { display: block; }
+.mmh-refund-hist small { color: var(--mmh-muted); font-size: 12px; }
+@media (max-width: 720px) { .mmh-refund-form__row { grid-template-columns: 1fr; } }
+.mmh-refund-form [hidden] { display: none !important; }

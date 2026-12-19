@@ -6,6 +6,7 @@ from django.contrib.admin.widgets import FilteredSelectMultiple
 from django.db import transaction
 from django.db.models import Count, DecimalField, ExpressionWrapper, F, Max, Q, Sum, Value
 from django.db.models.functions import Coalesce
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
@@ -17,7 +18,7 @@ from .emails import send_order_status_update
 from .models import (Address, BuilderItem, Cart, CartItem, Collection, ContactEnquiry, Coupon, CouponRedemption,
                      CustomHamper, CustomHamperLine,
                      DecorItem, Event, GiftItem, HamperContainer, HamperType, NavMenu, NavMenuLink, NewsletterSubscriber,
-                     Occasion, Order, OrderItem, Payment, Product, ProductImage, ProductReview, Recipient, User,
+                     Occasion, Order, OrderItem, Payment, Product, Refund, ProductImage, ProductReview, Recipient, User,
                      Wishlist)
 from .orders import cancel_order, mark_cod_collected, set_order_status
 from .templatetags.admin_ui import inr
@@ -25,6 +26,7 @@ from .templatetags.admin_ui import inr
 ORDER_TONES = {"pending": "warning", "confirmed": "info", "processing": "violet", "shipped": "blue",
                "delivered": "good", "cancelled": "muted"}
 PAYMENT_TONES = {"pending": "warning", "paid": "good", "failed": "critical", "refunded": "muted",
+                 "partially_refunded": "blue",
                  "created": "warning", "success": "good"}
 ENQUIRY_TONES = {"new": "info", "in_progress": "warning", "resolved": "good"}
 
@@ -417,6 +419,103 @@ class PaymentInline(admin.TabularInline):
         return False
 
 
+class RefundInline(admin.TabularInline):
+    model = Refund
+    extra = 0
+    can_delete = False
+    fields = ["created_at", "kind", "reason", "amount", "method", "status", "reference", "open_link"]
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="")
+    def open_link(self, obj):
+        if obj.status in ("requested", "failed"):
+            return format_html('<a class="mmh-btn mmh-btn--sm" href="{}?refund={}">Review</a>',
+                               reverse("admin:order_refund", args=[obj.order_id]), obj.pk)
+        return format_html('<a href="{}">Details</a>', reverse("admin:myapp_refund_change", args=[obj.pk]))
+
+
+REFUND_TONES = {"requested": "warning", "processing": "info", "refunded": "good", "rejected": "muted", "failed": "critical"}
+
+
+@admin.register(Refund)
+class RefundAdmin(admin.ModelAdmin):
+    list_display = ["refund_ref", "customer", "reason_col", "amount_col", "method", "status_badge", "created_at", "action"]
+    list_display_links = ["refund_ref"]
+    list_filter = ["status", "kind", "reason", "method", "created_at"]
+    search_fields = ["order__order_number", "order__customer_name", "order__customer_email", "gateway_refund_id", "reference"]
+    list_select_related = ["order"]
+    date_hierarchy = "created_at"
+    readonly_fields = ["order_link", "kind", "reason", "details", "photo_gallery", "amount_requested", "amount", "method",
+                       "payout_details", "status", "gateway_refund_id", "reference", "store_note", "failure_reason",
+                       "created_at", "processed_at"]
+    fieldsets = [
+        ("Refund", {"fields": ["order_link", ("status", "kind"), ("amount", "method"), "reason",
+                               ("created_at", "processed_at")]}),
+        ("From the customer", {"fields": ["details", "photo_gallery", "payout_details", "amount_requested"]}),
+        ("Processing", {"fields": ["gateway_refund_id", "reference", "store_note", "failure_reason"]}),
+    ]
+    actions = [export_csv_action("refunds", [
+        ("Order", lambda r: r.order.order_number), ("Customer", lambda r: r.order.customer_name),
+        ("Reason", "get_reason_display"), ("Type", "get_kind_display"), ("Amount", "amount"),
+        ("Method", "get_method_display"), ("Status", "get_status_display"), ("Razorpay refund", "gateway_refund_id"),
+        ("Reference", "reference"), ("Created", lambda r: timezone.localtime(r.created_at).strftime("%Y-%m-%d %H:%M")),
+    ])]
+
+    def has_add_permission(self, request):
+        return False  # refunds are issued from the order page
+
+    def has_delete_permission(self, request, obj=None):
+        return False  # keep the money trail
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        refund = Refund.objects.filter(pk=object_id).first()
+        if refund and refund.status in ("requested", "failed") and request.user.has_perm("myapp.change_order"):
+            return redirect(f"{reverse('admin:order_refund', args=[refund.order_id])}?refund={refund.pk}")
+        return super().change_view(request, object_id, form_url, extra_context)
+
+    @admin.display(description="Refund", ordering="created_at")
+    def refund_ref(self, obj):
+        return two_line(obj.order.order_number, obj.get_kind_display())
+
+    @admin.display(description="Customer", ordering="order__customer_name")
+    def customer(self, obj):
+        return two_line(obj.order.customer_name, obj.order.customer_email)
+
+    @admin.display(description="Reason", ordering="reason")
+    def reason_col(self, obj):
+        return obj.get_reason_display()
+
+    @admin.display(description="Amount", ordering="amount")
+    def amount_col(self, obj):
+        return format_html('<strong class="mmh-num">{}</strong>', rupees(obj.amount)) if obj.amount else "-"
+
+    @admin.display(description="Status", ordering="status")
+    def status_badge(self, obj):
+        return badge(obj.get_status_display(), REFUND_TONES.get(obj.status, "muted"))
+
+    @admin.display(description="")
+    def action(self, obj):
+        if obj.status in ("requested", "failed"):
+            return format_html('<a class="mmh-btn mmh-btn--sm" href="{}?refund={}">{}</a>',
+                               reverse("admin:order_refund", args=[obj.order_id]), obj.pk,
+                               "Review" if obj.status == "requested" else "Finish")
+        return ""
+
+    @admin.display(description="Order")
+    def order_link(self, obj):
+        return format_html('<a href="{}">{}</a>', reverse("admin:myapp_order_change", args=[obj.order_id]), obj.order.order_number)
+
+    @admin.display(description="Photos")
+    def photo_gallery(self, obj):
+        if not obj.photos:
+            return "-"
+        return format_html_join("", '<a href="{}" target="_blank" rel="noopener"><img src="{}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:10px;margin:0 8px 8px 0"></a>',
+                                ((p.url, p.url) for p in obj.photos))
+
+
 def _status_action(status, label):
     def action(modeladmin, request, queryset):
         changed, errors = 0, []
@@ -468,7 +567,7 @@ class OrderAdmin(SummaryChangeListMixin, admin.ModelAdmin):
                        "created_at", "updated_at"]
     date_hierarchy = "created_at"
     list_per_page = 25
-    inlines = [OrderItemInline, PaymentInline]
+    inlines = [OrderItemInline, PaymentInline, RefundInline]
     fieldsets = [
         ("Order", {"fields": ["order_number", ("user", "is_guest"), "status", ("payment_method", "payment_status"),
                               ("created_at", "updated_at")]}),
@@ -548,7 +647,8 @@ class OrderAdmin(SummaryChangeListMixin, admin.ModelAdmin):
         qs = Order.objects.filter(pk__in=queryset.values("pk"))
         live = qs.exclude(status="cancelled")
         agg = live.aggregate(revenue=Sum("grand_total"), n=Count("id"))
-        paid = live.filter(payment_status="paid").aggregate(v=Sum("grand_total"))["v"] or 0
+        paid = qs.filter(payment_status__in=Order.PAID_STATES).aggregate(v=Sum("grand_total"))["v"] or 0
+        paid -= Refund.objects.filter(order__in=qs, status__in=Refund.COMMITTED).aggregate(v=Sum("amount"))["v"] or 0
         revenue = agg["revenue"] or 0
         return [
             {"label": "Orders", "value": qs.count(), "icon": "fa-bag-shopping"},
@@ -571,7 +671,10 @@ class OrderAdmin(SummaryChangeListMixin, admin.ModelAdmin):
                 "customer_orders": Order.objects.filter(customer_email__iexact=order.customer_email)
                 .exclude(status="cancelled").count(),
                 "can_collect": order.payment_method == "cod" and order.status != "cancelled"
-                and order.payment_status not in ("paid", "refunded"),
+                and order.payment_status not in Order.PAID_STATES,
+                "can_refund": order.refundable_amount > 0,
+                "cancel_reason_label": dict(Refund.REASONS).get(order.cancel_reason, order.cancel_reason),
+                "open_refunds": list(order.refunds.filter(status__in=("requested", "failed"))),
             })
         return super().change_view(request, object_id, form_url, extra_context)
 
@@ -596,6 +699,10 @@ class OrderAdmin(SummaryChangeListMixin, admin.ModelAdmin):
             cancel_order(obj.pk, reason="Cancelled by store", request=request)
             obj.refresh_from_db()
             self.message_user(request, f"{obj.order_number} cancelled, stock returned and the customer notified.")
+            if obj.refundable_amount > 0:
+                self.message_user(request, format_html('This order was paid - <a href="{}">refund ₹{}</a> when you\'re ready.',
+                                                       reverse("admin:order_refund", args=[obj.pk]), obj.refundable_amount),
+                                  level=messages.WARNING)
             return None
         super().save_model(request, obj, form, change)
         if previous == "cancelled":

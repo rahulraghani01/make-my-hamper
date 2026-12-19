@@ -1,7 +1,0 @@
-{% autoescape off %}An online payment was captured for order {{ order.order_number }}, but the order had already been cancelled (for example, it timed out while unpaid).
-
-Customer: {{ order.customer_name }} | {{ order.customer_email }} | {{ order.customer_phone }}
-Amount:   Rs. {{ order.grand_total|floatformat:"2g" }}
-
-Please refund this payment from the Razorpay dashboard, or contact the customer to restore the order, and then update the payment status in the admin.
-{% endautoescape %}

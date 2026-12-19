@@ -27,8 +27,11 @@
                     <a href="/contact?subject=Help with order {{ order.order_number }}" class="mmh-order-help"><i class="far fa-circle-question"></i> Need help with this order?</a>
                     </div>
 
+                    {% if pending_cancellation %}
+                    <div class="mmh-hold-banner" role="status"><i class="far fa-hourglass-half"></i><div><strong>Cancellation requested - your order is on hold.</strong> We're reviewing your request and will email you within 1 business day.</div></div>
+                    {% endif %}
                     {% if order.status == 'cancelled' %}
-                    <div class="mmh-warning mb-3">This order was cancelled.</div>
+                    <div class="mmh-warning mb-3">This order was cancelled.{% if refunds %} See the refund details below.{% endif %}</div>
                     {% else %}
                     <ol class="mmh-timeline" aria-label="Order progress">
                         {% for step in timeline %}<li class="{% if step.done %}done{% endif %}"><span class="dot">{% if step.done %}<i class="fas fa-check"></i>{% endif %}</span>{{ step.label }}</li>{% endfor %}
@@ -87,14 +90,40 @@
                     </div>
                 </div>
 
+                {% if refunds %}
+                <div class="mmh-card-box mt-4" id="refunds">
+                    <h3>Requests &amp; refunds</h3>
+                    <ul class="mmh-refund-list">
+                        {% for r in refunds %}
+                        <li class="mmh-refund-item">
+                            <div class="mmh-refund-item__top">
+                                <div>
+                                    <strong>{{ r.get_reason_display }}</strong>
+                                    <small>{{ r.get_kind_display }} &middot; {{ r.created_at|date:"j M Y" }}</small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="mmh-status refund-{{ r.status }}">{{ r.get_status_display }}</span>
+                                    {% if r.status == 'processing' or r.status == 'refunded' %}<div class="mmh-refund-amount">&#8377;{{ r.amount|floatformat:"2g" }}</div>{% endif %}
+                                </div>
+                            </div>
+                            {% if r.status != 'rejected' %}
+                            <ol class="mmh-refund-track" aria-label="Refund progress">
+                                <li class="done">{% if r.kind == 'request' %}Requested{% else %}Started{% endif %}</li>
+                                <li class="{% if r.status == 'processing' or r.status == 'refunded' %}done{% elif r.status == 'requested' %}current{% endif %}">Approved</li>
+                                <li class="{% if r.status == 'refunded' %}done{% elif r.status == 'processing' %}current{% endif %}">Refunded</li>
+                            </ol>
+                            {% endif %}
+                            <p class="mmh-refund-note">{{ r.customer_status }}</p>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
                 <div class="d-flex flex-wrap gap-2 mt-4">
                     {% if order.awaiting_online_payment %}<a href="/payment/{{ order.order_number }}" class="mmh-btn">Complete Payment</a>{% endif %}
-                    {% if order.can_cancel %}
-                    <form method="post" action="/orders/{{ order.order_number }}/cancel" data-confirm="Cancel order {{ order.order_number }}? This cannot be undone.">
-                        {% csrf_token %}
-                        <button type="submit" class="mmh-btn mmh-btn-outline">Cancel Order</button>
-                    </form>
-                    {% endif %}
+                    {% if order.can_report_problem %}<a href="/orders/{{ order.order_number }}/report-problem" class="mmh-btn"><i class="far fa-circle-exclamation me-1"></i> Report a Problem</a>{% endif %}
+                    {% if order.can_cancel %}<a href="/orders/{{ order.order_number }}/cancel" class="mmh-btn mmh-btn-outline">Cancel Order</a>{% endif %}
                     <a href="/contact?subject=Help with order {{ order.order_number }}" class="mmh-btn mmh-btn-outline">Need Help?</a>
                     {% if owner_view %}<a href="/orders" class="mmh-link align-self-center ms-2">Back to orders</a>
                     {% else %}<a href="/track-order" class="mmh-link align-self-center ms-2">Track another order</a>{% endif %}

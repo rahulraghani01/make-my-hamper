@@ -24,6 +24,10 @@ from .models import (Address, Cart, CartItem, Collection, ContactEnquiry, Hamper
 TEST_MEDIA = tempfile.mkdtemp(prefix="mmh-test-media-")
 
 
+# a cancellation reason long enough for the 50-word minimum
+CANCEL_TEXT = " ".join(["The party date moved so I no longer need this hamper delivered."] * 5)
+
+
 @override_settings(MEDIA_ROOT=TEST_MEDIA)
 class StoreTestCase(TestCase):
     @classmethod
@@ -396,7 +400,7 @@ class CheckoutTests(StoreTestCase):
         self.client.post(f"/cart/add/{product.id}")
         self.client.post("/checkout", {"address_id": address.id, "payment_method": "cod"})
         order = Order.objects.get()
-        self.client.post(f"/orders/{order.order_number}/cancel")
+        self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "occasion_cancelled", "details": CANCEL_TEXT})
         order.refresh_from_db()
         product.refresh_from_db()
         self.assertEqual(order.status, "cancelled")
@@ -442,7 +446,64 @@ class CheckoutTests(StoreTestCase):
                                "razorpay_signature": signature})
         order.refresh_from_db()
         self.assertEqual((order.payment_status, order.status), ("paid", "confirmed"))
-        self.assertFalse(order.can_cancel)
+        self.assertTrue(order.can_cancel)  # paid orders can be cancelled (with a full refund) until packing starts
+
+    def _online_order(self):
+        self.login()
+        address = self.add_address()
+        self.client.post(f"/cart/add/{self.product().id}")
+        self.client.post("/checkout", {"address_id": address.id, "payment_method": "online"})
+        return Order.objects.get()
+
+    @override_settings(RAZORPAY_KEY_ID="rzp_test_x", RAZORPAY_KEY_SECRET="test_secret")
+    def test_payment_page_creates_gateway_order_in_paise(self):
+        order = self._online_order()
+        with mock.patch("myapp.views._razorpay_request", return_value={"id": "order_NEW"}) as api:
+            response = self.client.get(f"/payment/{order.order_number}")
+        sent = api.call_args.args[1]
+        self.assertEqual(sent["amount"], int(round(order.grand_total * 100)))
+        self.assertEqual((sent["currency"], sent["receipt"]), ("INR", order.order_number))
+        self.assertContains(response, "order_NEW")
+        self.assertContains(response, "rzp_test_x")
+        self.assertNotContains(response, "test_secret")  # the secret never reaches the browser
+        # reloading the page reuses the same gateway order instead of creating another
+        with mock.patch("myapp.views._razorpay_request") as api:
+            self.client.get(f"/payment/{order.order_number}")
+        api.assert_not_called()
+
+    @override_settings(RAZORPAY_KEY_ID="rzp_test_x", RAZORPAY_KEY_SECRET="wrong")
+    def test_rejected_api_keys_fall_back_gracefully(self):
+        from myapp.views import RazorpayAuthError
+        order = self._online_order()
+        with mock.patch("myapp.views._razorpay_request", side_effect=RazorpayAuthError("401")):
+            response = self.client.get(f"/payment/{order.order_number}")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Switch to Cash on Delivery")
+        self.assertNotContains(response, "checkout.razorpay.com")
+
+    @override_settings(RAZORPAY_KEY_ID="rzp_test_x", RAZORPAY_KEY_SECRET="test_secret")
+    def test_verify_with_missing_fields_does_not_mark_paid_or_failed(self):
+        order = self._online_order()
+        order.payments.update(gateway_order_id="order_M")
+        self.client.post(f"/payment/{order.order_number}/verify", {"razorpay_order_id": "order_M"})
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, "pending")
+        self.assertEqual(order.payments.get().status, "created")
+
+    @override_settings(RAZORPAY_KEY_ID="rzp_test_x", RAZORPAY_KEY_SECRET="test_secret")
+    def test_success_after_a_failed_attempt_confirms_order(self):
+        order = self._online_order()
+        order.payments.update(gateway_order_id="order_R")
+        url = f"/payment/{order.order_number}/verify"
+        self.client.post(url, {"razorpay_order_id": "order_R", "razorpay_payment_id": "pay_bad",
+                               "error_description": "Card declined"})
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, "failed")
+        signature = hmac.new(b"test_secret", b"order_R|pay_ok", hashlib.sha256).hexdigest()
+        self.client.post(url, {"razorpay_order_id": "order_R", "razorpay_payment_id": "pay_ok",
+                               "razorpay_signature": signature})
+        order.refresh_from_db()
+        self.assertEqual((order.payment_status, order.status), ("paid", "confirmed"))
 
     def test_review_only_after_purchase(self):
         self.login()
@@ -686,7 +747,7 @@ class OrderEmailTests(StoreTestCase):
         order = self.place_order()
         mail.outbox.clear()
         with self.captureOnCommitCallbacks(execute=True):
-            self.client.post(f"/orders/{order.order_number}/cancel")
+            self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "occasion_cancelled", "details": CANCEL_TEXT})
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("Cancelled", mail.outbox[0].subject)
 
@@ -765,13 +826,26 @@ class WebhookTests(StoreTestCase):
         self.assertEqual(order.payment_status, "failed")
         self.assertEqual(order.payments.get().failure_reason, "Card declined")
 
-    def test_payment_after_cancellation_alerts_store(self):
+    def test_payment_after_cancellation_is_refunded_automatically(self):
         order = self.online_order()
-        self.client.post(f"/orders/{order.order_number}/cancel")
-        self.send("payment.captured", order)
+        self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "occasion_cancelled", "details": CANCEL_TEXT})
+        with mock.patch("myapp.refunds._razorpay_refund", return_value={"id": "rfnd_A", "status": "processed"}) as api:
+            self.send("payment.captured", order)
+        order.refresh_from_db()
+        self.assertEqual((order.payment_status, order.status), ("refunded", "cancelled"))
+        self.assertEqual(api.call_args.args[:2], ("pay_W1", order.grand_total))
+        self.assertTrue(any("refunded" in m.subject for m in mail.outbox))
+
+    def test_payment_after_cancellation_alerts_store_if_refund_fails(self):
+        from myapp.refunds import RefundError
+        order = self.online_order()
+        self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "occasion_cancelled", "details": CANCEL_TEXT})
+        with mock.patch("myapp.refunds._razorpay_refund", side_effect=RefundError("Gateway down")):
+            self.send("payment.captured", order)
         order.refresh_from_db()
         self.assertEqual((order.payment_status, order.status), ("paid", "cancelled"))
-        self.assertTrue(any("Refund needed" in m.subject for m in mail.outbox))
+        self.assertEqual(order.refunds.get().status, "failed")
+        self.assertTrue(any("needs a refund" in m.subject for m in mail.outbox))
 
 
 @override_settings(RAZORPAY_KEY_ID="rzp_test_x", RAZORPAY_KEY_SECRET="test_secret")
@@ -894,7 +968,7 @@ class CouponTests(StoreTestCase):
         self.assertEqual(order.coupon_code, "ONCE")
         self.client.post(f"/cart/add/{product.id}")
         self.assertIn("already used", self.apply("ONCE").json()["message"])
-        self.client.post(f"/orders/{order.order_number}/cancel")
+        self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "occasion_cancelled", "details": CANCEL_TEXT})
         self.assertEqual(self.apply("ONCE").status_code, 200)  # cancelling gave the use back
 
     def test_total_usage_limit(self):
@@ -990,3 +1064,403 @@ class DeploymentTests(StoreTestCase):
     @override_settings(CRON_SECRET="")
     def test_cron_endpoint_off_without_secret(self):
         self.assertEqual(self.client.get("/cron/release-unpaid", HTTP_AUTHORIZATION="Bearer ").status_code, 401)
+
+
+@override_settings(RAZORPAY_KEY_ID="rzp_test_x", RAZORPAY_KEY_SECRET="test_secret",
+                   RAZORPAY_WEBHOOK_SECRET="hook_secret", ORDER_NOTIFICATION_EMAIL="orders@store.example")
+class RefundTests(StoreTestCase):
+    """Automatic refunds on cancellation, customer problem reports, admin refunds and webhook updates."""
+
+    def paid_order(self, status="confirmed"):
+        order = self.place_order("online")
+        order.payments.update(gateway_order_id="order_R1", gateway_payment_id="pay_R1", status="success")
+        Order.objects.filter(pk=order.pk).update(payment_status="paid", status=status)
+        order.refresh_from_db()
+        mail.outbox.clear()
+        return order
+
+    def gateway(self, status="processed", rid="rfnd_1"):
+        return mock.patch("myapp.refunds._razorpay_refund", return_value={"id": rid, "status": status})
+
+    def admin_login(self):
+        from django.contrib.auth.models import User as Staff
+        Staff.objects.create_superuser("boss", "boss@example.com", "Boss-pass-123")
+        self.client.post(f"/{settings.ADMIN_URL}/login/", {"username": "boss", "password": "Boss-pass-123"})
+
+    def png(self, name="photo.png"):
+        from io import BytesIO
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        buf = BytesIO()
+        Image.new("RGB", (40, 40), "pink").save(buf, "PNG")
+        return SimpleUploadedFile(name, buf.getvalue(), content_type="image/png")
+
+    # ---- cancellation
+    def test_cancelling_prepaid_order_needs_store_review(self):
+        order = self.paid_order()
+        self.assertTrue(order.can_cancel)
+        page = self.client.get(f"/orders/{order.order_number}/cancel")
+        self.assertContains(page, "put on hold and reviewed")
+        # a reason is required
+        self.assertContains(self.client.post(f"/orders/{order.order_number}/cancel", {}), "Please choose a reason")
+        with self.gateway() as api, self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(f"/orders/{order.order_number}/cancel",
+                                        {"reason": "occasion_cancelled", "details": CANCEL_TEXT,
+                                         "photos": self.png()}, follow=True)
+        api.assert_not_called()  # nothing is refunded until the store approves
+        order.refresh_from_db()
+        self.assertEqual((order.status, order.payment_status), ("confirmed", "paid"))
+        request = order.refunds.get()
+        self.assertEqual((request.kind, request.status, request.reason, len(request.photos)),
+                         ("cancellation", "requested", "occasion_cancelled", 1))
+        self.assertContains(response, "on hold")
+        self.assertFalse(order.can_cancel)  # one request at a time
+        subjects = [m.subject for m in mail.outbox]
+        self.assertTrue(any("received your cancellation request" in s for s in subjects))
+        self.assertTrue(any("New cancellation request" in s for s in subjects))
+
+    def test_store_approves_cancellation_and_refunds(self):
+        order = self.paid_order()
+        self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "occasion_cancelled", "details": CANCEL_TEXT})
+        request = order.refunds.get()
+        stock_before = order.items.first().product.stock_quantity
+        self.admin_login()
+        url = f"/{settings.ADMIN_URL}/orders/{order.pk}/refund/?refund={request.pk}"
+        self.assertContains(self.client.get(url), "Cancel order &amp; refund")
+        mail.outbox.clear()
+        with self.gateway() as api, self.captureOnCommitCallbacks(execute=True):
+            self.client.post(url, {"refund": request.pk, "decision": "refund", "amount": str(order.grand_total),
+                                   "method": "razorpay"})
+        self.assertEqual(api.call_count, 1)
+        order.refresh_from_db()
+        request.refresh_from_db()
+        self.assertEqual((order.status, order.payment_status), ("cancelled", "refunded"))
+        self.assertEqual((request.status, request.amount), ("refunded", order.grand_total))
+        self.assertEqual(order.items.first().product.stock_quantity, stock_before + 1)  # stock returned
+        self.assertEqual([m.subject for m in mail.outbox if "cancelled" in m.subject.lower()][:1],
+                         [f"Your order is cancelled and refunded - order {order.order_number} | {settings.STORE_NAME}"])
+
+    def test_store_declines_cancellation_order_continues(self):
+        order = self.paid_order()
+        self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "better_price", "details": CANCEL_TEXT})
+        request = order.refunds.get()
+        self.admin_login()
+        url = f"/{settings.ADMIN_URL}/orders/{order.pk}/refund/?refund={request.pk}"
+        self.client.post(url, {"refund": request.pk, "decision": "reject",
+                               "note": "Your hamper was already packed and handed to the courier."})
+        order.refresh_from_db()
+        request.refresh_from_db()
+        self.assertEqual((order.status, order.payment_status, request.status), ("confirmed", "paid", "rejected"))
+        self.assertTrue(any("About your cancellation request" in m.subject for m in mail.outbox))
+        self.assertContains(self.client.get(f"/orders/{order.order_number}"), "order will continue")
+        order.refresh_from_db()
+        self.assertFalse(order.can_cancel)  # declined once: the customer contacts the store instead
+
+    def test_unpaid_order_cancels_immediately_with_reason(self):
+        order = self.place_order("cod")
+        self.assertContains(self.client.get(f"/orders/{order.order_number}/cancel"), "cancelled right away")
+        self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "wrong_details", "details": CANCEL_TEXT})
+        order.refresh_from_db()
+        self.assertEqual((order.status, order.cancel_reason, order.cancel_note), ("cancelled", "wrong_details", CANCEL_TEXT))
+        self.assertFalse(order.refunds.exists())
+
+    def test_store_cancelling_paid_order_does_not_auto_refund(self):
+        from myapp.orders import set_order_status
+        order = self.paid_order()
+        with self.gateway() as api, self.captureOnCommitCallbacks(execute=True):
+            set_order_status(order.pk, "cancelled")
+        api.assert_not_called()
+        order.refresh_from_db()
+        self.assertEqual((order.status, order.payment_status, order.refundable_amount),
+                         ("cancelled", "paid", order.grand_total))
+
+    def test_cannot_cancel_after_packing_starts(self):
+        order = self.paid_order(status="processing")
+        self.assertFalse(order.can_cancel)
+        with self.gateway() as api:
+            self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "occasion_cancelled", "details": CANCEL_TEXT})
+        order.refresh_from_db()
+        self.assertEqual(order.status, "processing")
+        api.assert_not_called()
+
+    def test_unpaid_cancellation_makes_no_refund(self):
+        order = self.place_order("cod")
+        with self.gateway() as api, self.captureOnCommitCallbacks(execute=True):
+            self.client.post(f"/orders/{order.order_number}/cancel", {"reason": "occasion_cancelled", "details": CANCEL_TEXT})
+        api.assert_not_called()
+        self.assertFalse(order.refunds.exists())
+
+    # ---- problem reports
+    def test_problem_report_needs_photos_and_window(self):
+        order = self.paid_order(status="delivered")
+        url = f"/orders/{order.order_number}/report-problem"
+        self.assertContains(self.client.get(f"/orders/{order.order_number}"), "Report a Problem")
+        # damage without a photo is refused
+        response = self.client.post(url, {"reason": "damaged", "details": "The glass jar was broken."})
+        self.assertContains(response, "add at least one photo")
+        # a fake image is refused
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        fake = SimpleUploadedFile("x.png", b"not really an image", content_type="image/png")
+        self.assertContains(self.client.post(url, {"reason": "damaged", "details": "The glass jar was broken.",
+                                                   "photos": fake}), "under 8 MB")
+        response = self.client.post(url, {"reason": "damaged", "details": "The glass jar was broken.",
+                                          "photos": [self.png("a.png"), self.png("b.png")]})
+        self.assertEqual(response.status_code, 302)
+        refund = order.refunds.get()
+        self.assertEqual((refund.kind, refund.status, len(refund.photos)), ("request", "requested", 2))
+        subjects = [m.subject for m in mail.outbox]
+        self.assertTrue(any("received your request" in s for s in subjects))
+        self.assertTrue(any("New refund request" in s for s in subjects))
+        # one open request at a time
+        self.assertEqual(self.client.get(url).status_code, 302)
+        # outside the 48-hour window nobody can report
+        refund.status = "rejected"
+        refund.save()
+        Order.objects.filter(pk=order.pk).update(delivered_at=timezone.now() - timedelta(hours=49))
+        order.refresh_from_db()
+        self.assertFalse(order.can_report_problem)
+
+    def test_cash_order_report_asks_for_upi(self):
+        order = self.place_order("cod")
+        Order.objects.filter(pk=order.pk).update(status="delivered", payment_status="paid", delivered_at=timezone.now())
+        response = self.client.post(f"/orders/{order.order_number}/report-problem",
+                                    {"reason": "late_delivery", "details": "Arrived a day after the birthday."})
+        self.assertContains(response, "UPI ID")
+        self.client.post(f"/orders/{order.order_number}/report-problem",
+                         {"reason": "late_delivery", "details": "Arrived a day after the birthday.",
+                          "payout_details": "asha@okbank"})
+        self.assertEqual(order.refunds.get().method, "manual")
+
+    def test_marking_delivered_records_time(self):
+        order = self.paid_order()
+        order.status = "delivered"
+        order.save(update_fields=["status"])
+        order.refresh_from_db()
+        self.assertIsNotNone(order.delivered_at)
+
+    # ---- admin
+    def test_admin_partial_then_full_refund(self):
+        order = self.paid_order(status="delivered")
+        self.admin_login()
+        url = f"/{settings.ADMIN_URL}/orders/{order.pk}/refund/"
+        self.assertContains(self.client.get(f"/{settings.ADMIN_URL}/myapp/order/{order.pk}/change/"), "Refund")
+        self.assertEqual(self.client.get(url).status_code, 200)
+        # more than was paid is refused
+        too_much = order.grand_total + 1
+        with self.gateway() as api:
+            response = self.client.post(url, {"decision": "refund", "amount": str(too_much), "method": "razorpay", "reason": "other"})
+        self.assertContains(response, "Enter an amount between")
+        api.assert_not_called()
+        with self.gateway(status="pending", rid="rfnd_part"), self.captureOnCommitCallbacks(execute=True):
+            self.client.post(url, {"decision": "refund", "amount": "100", "method": "razorpay", "reason": "missing_item"})
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, "partially_refunded")
+        self.assertEqual(order.refundable_amount, order.grand_total - 100)
+        self.assertTrue(any("on its way" in m.subject for m in mail.outbox))
+        # webhook completes it
+        body = json.dumps({"event": "refund.processed", "payload": {"refund": {"entity": {"id": "rfnd_part"}}}}).encode()
+        sig = hmac.new(b"hook_secret", body, hashlib.sha256).hexdigest()
+        self.client.post("/payment/webhook", body, content_type="application/json", headers={"X-Razorpay-Signature": sig})
+        self.assertEqual(order.refunds.get(gateway_refund_id="rfnd_part").status, "refunded")
+        # refund the rest
+        with self.gateway(rid="rfnd_rest"):
+            self.client.post(url, {"decision": "refund", "amount": str(order.refundable_amount), "method": "razorpay",
+                                   "reason": "other"})
+        order.refresh_from_db()
+        self.assertEqual((order.payment_status, order.refundable_amount), ("refunded", Decimal("0")))
+
+    def test_admin_reviews_customer_request(self):
+        order = self.paid_order(status="delivered")
+        Order.objects.filter(pk=order.pk).update(delivered_at=timezone.now())
+        self.client.post(f"/orders/{order.order_number}/report-problem",
+                         {"reason": "spoiled", "details": "The cookies were mouldy.", "photos": self.png()})
+        request = order.refunds.get()
+        self.admin_login()
+        # the admin list and the order page point to it
+        self.assertContains(self.client.get(f"/{settings.ADMIN_URL}/myapp/refund/"), "Review")
+        url = f"/{settings.ADMIN_URL}/orders/{order.pk}/refund/?refund={request.pk}"
+        self.assertContains(self.client.get(url), "The cookies were mouldy.")
+        # declining needs a reason for the customer
+        self.assertContains(self.client.post(url, {"decision": "reject", "note": ""}), "Tell the customer why")
+        mail.outbox.clear()
+        self.client.post(url, {"decision": "reject", "note": "The photos show the packet was opened days later."})
+        request.refresh_from_db()
+        self.assertEqual(request.status, "rejected")
+        self.assertTrue(any("About your refund request" in m.subject for m in mail.outbox))
+        self.assertContains(self.client.get(f"/orders/{order.order_number}"), "packet was opened")
+
+    def test_admin_approves_request(self):
+        order = self.paid_order(status="delivered")
+        Order.objects.filter(pk=order.pk).update(delivered_at=timezone.now())
+        self.client.post(f"/orders/{order.order_number}/report-problem",
+                         {"reason": "wrong_item", "details": "Got a different hamper.", "photos": self.png()})
+        request = order.refunds.get()
+        self.admin_login()
+        with self.gateway():
+            self.client.post(f"/{settings.ADMIN_URL}/orders/{order.pk}/refund/",
+                             {"refund": request.pk, "decision": "refund", "amount": str(order.grand_total), "method": "razorpay"})
+        request.refresh_from_db()
+        self.assertEqual((request.status, request.amount, request.kind), ("refunded", order.grand_total, "request"))
+        self.assertEqual(order.refunds.count(), 1)  # the request itself became the refund
+
+    def test_manual_refund_needs_reference(self):
+        order = self.place_order("cod")
+        Order.objects.filter(pk=order.pk).update(status="delivered", payment_status="paid")
+        self.admin_login()
+        url = f"/{settings.ADMIN_URL}/orders/{order.pk}/refund/"
+        self.assertContains(self.client.post(url, {"decision": "refund", "amount": "50", "method": "manual"}), "reference")
+        self.client.post(url, {"decision": "refund", "amount": "50", "method": "manual", "reference": "UTR123"})
+        refund = order.refunds.get()
+        self.assertEqual((refund.status, refund.reference), ("refunded", "UTR123"))
+        order.refresh_from_db()
+        self.assertEqual(order.payment_status, "partially_refunded")
+
+    def test_cannot_refund_unpaid_order(self):
+        from myapp.refunds import RefundError, issue_refund
+        order = self.place_order("cod")
+        with self.assertRaises(RefundError):
+            issue_refund(order.pk, 10, method="manual", reference="x")
+
+    def test_processing_refunds_are_synced_from_razorpay(self):
+        from myapp.refunds import sync_processing_refunds
+        order = self.paid_order()
+        from myapp.refunds import issue_refund
+        with self.gateway(status="pending", rid="rfnd_slow"), self.captureOnCommitCallbacks(execute=True):
+            issue_refund(order.pk, order.grand_total)
+        refund = order.refunds.get()
+        self.assertEqual(refund.status, "processing")
+        self.assertIn(order.order_number, refund.order.order_number)
+        with mock.patch("myapp.refunds._razorpay_get", return_value={"status": "processed"}):
+            self.assertEqual(sync_processing_refunds(), 1)
+        refund.refresh_from_db()
+        self.assertEqual(refund.status, "refunded")
+
+    def test_refund_receipt_is_unique_per_store(self):
+        order = self.paid_order()
+        captured = {}
+
+        def fake_urlopen(req, timeout=0):
+            captured["body"] = json.loads(req.data.decode())
+            raise OSError("stop")
+        from myapp.refunds import RefundError, issue_refund
+        with mock.patch("myapp.refunds.urllib.request.urlopen", side_effect=fake_urlopen), self.assertRaises(RefundError):
+            issue_refund(order.pk, 10)
+        self.assertTrue(captured["body"]["receipt"].startswith(order.order_number))
+
+
+class EmailImageTests(StoreTestCase):
+    @override_settings(SITE_URL="http://127.0.0.1:8000", PUBLIC_SITE_URL="https://shop.example.com")
+    def test_order_email_embeds_images_and_links_to_public_site(self):
+        from email import policy
+        from email import message_from_bytes
+        from myapp.emails import send_order_confirmation
+        order = self.place_order("cod")
+        mail.outbox.clear()
+        self.assertTrue(send_order_confirmation(order))
+        message = mail.outbox[0]
+        parsed = message_from_bytes(message.message().as_bytes(), policy=policy.default)
+        html = parsed.get_body(("html",)).get_content()
+        images = [p for p in parsed.walk() if p.get_content_maintype() == "image"]
+        self.assertGreaterEqual(len(images), 2)  # logo + hamper photo
+        self.assertTrue(all(p.get_content_type() in ("image/jpeg", "image/png") for p in images))
+        for part in images:
+            self.assertIn(f'src="cid:{part["Content-ID"].strip("<>")}"', html)
+        self.assertNotIn("127.0.0.1", re.search(r'href="([^"]*/hamper/[^"]*)"', html).group(1))
+        self.assertIn("https://shop.example.com/hamper/", html)
+        self.assertNotIn("mmh-inline:", html)
+        self.assertEqual(parsed.get_body(("html",)).get_content_type(), "text/html")
+
+
+
+class CancelReasonLengthTests(StoreTestCase):
+    """The cancel form needs a written reason of at least 50 words."""
+
+    def test_word_count_ignores_symbols(self):
+        from myapp.views import _word_count
+        self.assertEqual(_word_count("one two - !! three"), 3)
+        self.assertEqual(_word_count(""), 0)
+
+    def test_short_reason_is_rejected_and_long_one_accepted(self):
+        order = self.place_order("cod")
+        url = f"/orders/{order.order_number}/cancel"
+        self.assertContains(self.client.get(url), "at least 50 words")
+        r = self.client.post(url, {"reason": "occasion_cancelled", "details": "Changed my mind, sorry."})
+        self.assertContains(r, "you&#x27;ve written 4")
+        order.refresh_from_db()
+        self.assertNotEqual(order.status, "cancelled")
+        self.client.post(url, {"reason": "occasion_cancelled", "details": CANCEL_TEXT})
+        order.refresh_from_db()
+        self.assertEqual(order.status, "cancelled")
+
+
+@override_settings(GEMINI_API_KEY="", CHATBOT_ENABLED=True)
+class ChatPersistenceTests(StoreTestCase):
+    """Siya's suggested hampers come back after a page load or refresh, until the chat is cleared."""
+
+    def ask(self, text):
+        return self.client.post("/chat/api", data=json.dumps({"message": text}),
+                                content_type="application/json").json()
+
+    def test_suggested_hampers_are_restored_after_reload(self):
+        answer = self.ask("birthday hamper under 2000")
+        self.assertTrue(answer["products"], answer)
+        shown = [p["id"] for p in answer["products"]]
+        data = self.client.get("/chat/api").json()  # what a new page / refresh loads
+        replies = [m for m in data["messages"] if m["role"] == "bot"]
+        self.assertEqual([p["id"] for p in replies[-1]["products"]], shown)
+        self.assertNotIn("[Shown hampers", replies[-1]["text"])
+        self.assertEqual(data["last_suggestions"], answer["suggestions"])
+
+    def test_restored_cards_skip_hampers_no_longer_sold(self):
+        answer = self.ask("birthday hamper under 2000")
+        gone = answer["products"][0]["id"]
+        Product.objects.filter(pk=gone).update(is_active=False)
+        cards = self.client.get("/chat/api").json()["messages"][-1].get("products", [])
+        self.assertNotIn(gone, [p["id"] for p in cards])
+
+    def test_clearing_the_chat_removes_saved_suggestions(self):
+        self.ask("birthday hamper under 2000")
+        self.client.post("/chat/reset")
+        data = self.client.get("/chat/api").json()
+        self.assertEqual((data["messages"], data["last_suggestions"]), ([], []))
+
+
+@override_settings(GEMINI_API_KEY="k", GEMINI_MODEL="main-model", GEMINI_FALLBACK_MODELS=["backup-model"],
+                   GEMINI_PRIMARY_TIMEOUT=1, GEMINI_TIMEOUT=1)
+class GeminiFallbackTests(TestCase):
+    """When the main Gemini model is overloaded, Siya uses the backup model instead of going offline."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def fake(self, busy_codes):
+        import io
+        import urllib.error
+        calls = []
+
+        def urlopen(request, timeout=None):
+            model = request.full_url.split("/models/")[1].split(":")[0]
+            calls.append(model)
+            if model in busy_codes:
+                raise urllib.error.HTTPError(request.full_url, busy_codes[model], "busy", {}, io.BytesIO(b"{}"))
+            body = {"candidates": [{"content": {"parts": [{"text": json.dumps({"ok": True})}]}}]}
+            return mock.MagicMock(__enter__=lambda s: io.BytesIO(json.dumps(body).encode()),
+                                  __exit__=lambda *a: False)
+        return calls, mock.patch("myapp.chatbot.urllib.request.urlopen", side_effect=urlopen)
+
+    def test_busy_main_model_falls_back_and_is_skipped_next_time(self):
+        from myapp import chatbot
+        calls, patch = self.fake({"main-model": 503})
+        with patch:
+            self.assertEqual(chatbot.call_gemini("sys", [], "hi", {}), {"ok": True})
+            chatbot.call_gemini("sys", [], "hi again", {})
+        # second question goes straight to the backup while the main model is marked busy
+        self.assertEqual(calls, ["main-model", "backup-model", "backup-model"])
+
+    def test_bad_key_does_not_try_backup(self):
+        from myapp import chatbot
+        calls, patch = self.fake({"main-model": 403})
+        with patch, self.assertRaises(chatbot.AssistantUnavailable):
+            chatbot.call_gemini("sys", [], "hi", {})
+        self.assertEqual(calls, ["main-model"])

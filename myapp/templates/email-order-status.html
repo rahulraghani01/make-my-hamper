@@ -4,8 +4,8 @@
 <h1 class="mmh-h1" style="margin:0 0 14px;font-family:'Playfair Display',Georgia,serif;font-size:34px;line-height:1.15;font-weight:600;color:#3f2a38;">{{ headline }}</h1>
 <p style="margin:0 0 6px;">Hi {{ first_name }},</p>
 <p style="margin:0;">{{ status_message }}</p>
-{% if order.status == 'cancelled' %}{% if order.payment_status == 'paid' or order.payment_status == 'refunded' %}
-<p style="margin:12px 0 0;">The amount you paid online will be refunded to your original payment method within 5-7 business days.</p>
+{% if order.status == 'cancelled' %}{% if order.payment_status in "paid partially_refunded refunded" %}
+<p style="margin:12px 0 0;">We have started a full refund of the amount you paid - you will get a separate email confirming it.</p>
 {% endif %}{% endif %}
 
 {% if order.status != 'cancelled' %}

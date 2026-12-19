@@ -1,0 +1,148 @@
+{% extends "admin/base_site.html" %}
+{% load admin_ui %}
+
+{% block title %}Refund {{ order.order_number }} | {{ site_title }}{% endblock %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">Dashboard</a> &rsaquo; <a href="{% url 'admin:myapp_order_changelist' %}">Orders</a> &rsaquo; <a href="{{ order_url }}">{{ order.order_number }}</a> &rsaquo; Refund</div>{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+<div class="mmh-pagehead">
+  <div>
+    <div class="mmh-pagehead__eyebrow"><i class="fa-solid fa-rotate-left"></i>{% if pending.status == 'requested' and pending.kind == 'cancellation' %}Cancellation request{% elif pending.status == 'requested' %}Refund request{% elif pending.status == 'failed' %}Finish refund{% else %}Issue refund{% endif %}</div>
+    <h1>{{ order.order_number }} · {{ order.customer_name }}</h1>
+    <p>{{ order.get_payment_method_display }} · {{ order.get_payment_status_display }} · placed {{ order.created_at|date:"j M Y" }} · {{ order.get_status_display }}</p>
+  </div>
+  <div class="mmh-pagehead__actions"><a class="mmh-btn mmh-btn--ghost" href="{{ order_url }}"><i class="fa-regular fa-arrow-left"></i>Back to order</a></div>
+</div>
+
+<div class="mmh-grid mmh-grid--main">
+  <div>
+    {% if pending %}
+    <article class="mmh-card" style="margin-bottom:20px">
+      <div class="mmh-card__head"><div><h2>{% if pending.status == 'failed' %}Refund that needs finishing{% elif pending.kind == 'cancellation' %}Why the customer wants to cancel{% else %}What the customer reported{% endif %}</h2>
+        <p class="mmh-muted" style="margin:2px 0 0;font-size:12.5px">{{ pending.get_kind_display }} · {{ pending.created_at|date:"j M Y, g:i A" }}</p></div>
+        <span class="mmh-badge mmh-badge--{% if pending.status == 'failed' %}critical{% else %}warning{% endif %}">{{ pending.get_status_display }}</span></div>
+      <div class="mmh-card__body">
+        <dl class="mmh-kv">
+          <dt>Reason</dt><dd>{{ pending.get_reason_display }}</dd>
+          {% if pending.details %}<dt>Customer says</dt><dd style="text-align:left;white-space:pre-line">{{ pending.details }}</dd>{% endif %}
+          {% if pending.payout_details %}<dt>Refund to (UPI / bank)</dt><dd><code>{{ pending.payout_details }}</code></dd>{% endif %}
+          {% if pending.failure_reason %}<dt>Problem</dt><dd class="mmh-bad">{{ pending.failure_reason }}</dd>{% endif %}
+        </dl>
+        {% if pending.photos %}
+        <div class="mmh-refund-photos">
+          {% for photo in pending.photos %}<a href="{{ photo.url }}" target="_blank" rel="noopener"><img src="{{ photo.url }}" alt="Customer photo {{ forloop.counter }}"></a>{% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </article>
+    {% endif %}
+
+    <article class="mmh-card">
+      <div class="mmh-card__head"><div><h2>{% if pending.status == 'requested' and pending.kind == 'cancellation' %}Approve: cancel the order and refund{% elif pending.status == 'requested' %}Approve and refund{% else %}Refund details{% endif %}</h2>
+        {% if pending.status == 'requested' and pending.kind == 'cancellation' %}<p class="mmh-muted" style="margin:2px 0 0;font-size:12.5px">Approving cancels the order (stock and coupon are returned) and refunds the amount below. Declining keeps the order going.</p>{% endif %}</div></div>
+      <div class="mmh-card__body">
+        {% if error %}<div class="mmh-note mmh-note--bad" role="alert" style="margin-bottom:14px"><i class="fa-solid fa-circle-exclamation"></i><div>{{ error }}</div></div>{% endif %}
+        {% if order.refundable_amount <= 0 %}
+          <div class="mmh-note"><i class="fa-regular fa-circle-info"></i><div>Nothing left to refund on this order{% if order.payment_status not in 'paid partially_refunded refunded' %} - it hasn't been paid{% endif %}.</div></div>
+        {% else %}
+        <form method="post" class="mmh-refund-form" id="refund-form">
+          {% csrf_token %}
+          {% if pending %}<input type="hidden" name="refund" value="{{ pending.pk }}">{% endif %}
+          <div class="mmh-refund-form__row">
+            <label for="rf-amount">Amount (₹)
+              <input type="number" id="rf-amount" name="amount" value="{{ form.amount }}" min="1" max="{{ order.refundable_amount|stringformat:'s' }}" step="0.01" required>
+              <small class="mmh-muted">Up to {{ order.refundable_amount|inr:2 }} · <button type="button" class="mmh-linkbtn" data-fill="{{ order.refundable_amount|stringformat:'s' }}">Full</button></small>
+            </label>
+            {% if not pending %}
+            <label for="rf-reason">Reason
+              <select id="rf-reason" name="reason">{% for value, label in reasons %}<option value="{{ value }}"{% if form.reason == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+            </label>
+            {% endif %}
+          </div>
+
+          <fieldset class="mmh-refund-methods">
+            <legend>Refund through</legend>
+            {% for value, label in methods %}
+            <label class="mmh-refund-method{% if value == 'razorpay' and not gateway_ok %} is-disabled{% endif %}">
+              <input type="radio" name="method" value="{{ value }}"{% if form.method == value %} checked{% endif %}{% if value == 'razorpay' and not gateway_ok %} disabled{% endif %}>
+              <span><strong>{{ label }}</strong><small>{% if value == 'razorpay' %}{% if gateway_ok %}Instant - Razorpay sends it back to the customer's card / UPI / bank (5-7 business days to show){% else %}Not available - this order wasn't paid through Razorpay{% endif %}{% else %}You send the money yourself, then record the reference here{% endif %}</small></span>
+            </label>
+            {% endfor %}
+          </fieldset>
+
+          <label for="rf-reference" class="mmh-refund-ref">UPI / bank transfer reference (UTR)
+            <input type="text" id="rf-reference" name="reference" value="{{ form.reference }}" maxlength="100" placeholder="e.g. 4123 5678 9012">
+          </label>
+
+          <label for="rf-note">Message to the customer <span class="mmh-muted">(optional - included in their email{% if pending.status == 'requested' %}; required to decline{% endif %})</span>
+            <textarea id="rf-note" name="note" rows="3" maxlength="300" placeholder="{% if pending.status == 'requested' %}e.g. Sorry about the broken jar - we've refunded that item.{% else %}e.g. Sorry for the delay - here is a refund for the delivery charge.{% endif %}">{{ form.note }}</textarea>
+          </label>
+
+          <div class="mmh-refund-actions">
+            <button type="submit" name="decision" value="refund" class="mmh-btn" data-confirm-refund><i class="fa-regular fa-rotate-left"></i>{% if pending.status == 'requested' and pending.kind == 'cancellation' %}Cancel order &amp; refund{% else %}Refund{% endif %} <span data-amount-label>₹{{ form.amount }}</span></button>
+            {% if pending.status == 'requested' %}<button type="submit" name="decision" value="reject" class="mmh-btn mmh-btn--ghost" formnovalidate><i class="fa-regular fa-xmark"></i>{% if pending.kind == 'cancellation' %}Decline - keep the order{% else %}Decline request{% endif %}</button>{% endif %}
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+  </div>
+
+  <aside>
+    <article class="mmh-card">
+      <div class="mmh-card__head"><div><h2>Money on this order</h2></div></div>
+      <div class="mmh-card__body">
+        <dl class="mmh-kv">
+          <dt>Order total</dt><dd>{{ order.grand_total|inr:2 }}</dd>
+          <dt>Paid</dt><dd>{{ order.paid_amount|inr:2 }}</dd>
+          <dt>Already refunded</dt><dd class="mmh-good">{{ order.refunded_amount|inr:2 }}</dd>
+          <hr>
+          <dt>Can still refund</dt><dd class="is-total">{{ order.refundable_amount|inr:2 }}</dd>
+        </dl>
+      </div>
+    </article>
+    {% if history %}
+    <article class="mmh-card" style="margin-top:20px">
+      <div class="mmh-card__head"><div><h2>Other refunds</h2></div></div>
+      <div class="mmh-card__body">
+        {% for r in history %}
+        <div class="mmh-refund-hist">
+          <div><strong>{% if r.amount %}{{ r.amount|inr:2 }}{% else %}-{% endif %}</strong><small>{{ r.get_reason_display }} · {{ r.created_at|date:"j M" }}</small></div>
+          <span class="mmh-badge mmh-badge--{% if r.status == 'refunded' %}good{% elif r.status == 'failed' or r.status == 'rejected' %}critical{% else %}warning{% endif %}">{{ r.get_status_display }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </article>
+    {% endif %}
+    <div class="mmh-note" style="margin-top:20px"><i class="fa-regular fa-lightbulb"></i><div>Policy: full refund if cancelled before packing; up to 10% packing charge once packing has started; no cancellation after dispatch. Damaged / wrong hampers (photos, within 48 h): full or item-level refund. Razorpay keeps its ~2% fee on refunds.</div></div>
+  </aside>
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('refund-form');
+  if (!form) return;
+  var amount = document.getElementById('rf-amount'), label = form.querySelector('[data-amount-label]');
+  var ref = form.querySelector('.mmh-refund-ref');
+  function sync() {
+    var v = parseFloat(amount.value || '0');
+    label.textContent = '₹' + (isNaN(v) ? '0' : v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+    var manual = (form.querySelector('input[name="method"]:checked') || {}).value === 'manual';
+    ref.hidden = !manual;
+  }
+  amount.addEventListener('input', sync);
+  form.querySelectorAll('input[name="method"]').forEach(function (r) { r.addEventListener('change', sync); });
+  form.querySelectorAll('[data-fill]').forEach(function (b) { b.addEventListener('click', function () { amount.value = b.getAttribute('data-fill'); sync(); }); });
+  form.addEventListener('submit', function (e) {
+    var btn = e.submitter;
+    if (btn && btn.value === 'reject') return;
+    if (!confirm('{% if pending.status == 'requested' and pending.kind == 'cancellation' %}Cancel this order and refund {% else %}Refund {% endif %}' + label.textContent + ' to {{ order.customer_name|escapejs }}? This cannot be undone.')) { e.preventDefault(); return; }
+    form.querySelectorAll('button[type=submit]').forEach(function (b) { b.disabled = true; });
+    var hidden = document.createElement('input'); hidden.type = 'hidden'; hidden.name = 'decision'; hidden.value = btn ? btn.value : 'refund';
+    form.appendChild(hidden);
+  });
+  sync();
+})();
+</script>
+{% endblock %}

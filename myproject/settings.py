@@ -244,6 +244,10 @@ CRON_SECRET = os.environ.get('CRON_SECRET', '')
 # Public address of the site, used for links inside emails, e.g. https://makemyhampers.com
 # When empty, links are built from the current request (password reset still works).
 SITE_URL = os.environ.get('SITE_URL', '').rstrip('/')
+# Public web address used for links inside emails (product pages, shop, logo). Emails are read on
+# phones and in Gmail, which can't open 127.0.0.1 - so point this at the live site even when the
+# email is sent from a development computer. Falls back to SITE_URL.
+PUBLIC_SITE_URL = (os.environ.get('PUBLIC_SITE_URL', '') or SITE_URL).rstrip('/')
 
 # Home page "packed by hand" background video. Leave empty to use the file at
 # static/assets/video/hamper-packing.mp4 (when present) or the still poster image.
@@ -303,6 +307,11 @@ CHATBOT_ENABLED = os.environ.get('CHATBOT_ENABLED', 'True').lower() in ('1', 'tr
 GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
 GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.6-flash')
 GEMINI_TIMEOUT = int(os.environ.get('GEMINI_TIMEOUT', '25'))
+# backups used when the main model is overloaded or slow (comma-separated)
+GEMINI_FALLBACK_MODELS = [m.strip() for m in os.environ.get(
+    'GEMINI_FALLBACK_MODELS', 'gemini-3-flash-preview,gemini-flash-lite-latest').split(',') if m.strip()]
+# how long to wait for a model before moving on to the backup
+GEMINI_PRIMARY_TIMEOUT = int(os.environ.get('GEMINI_PRIMARY_TIMEOUT', '12'))
 
 # Password reset links expire after one hour.
 PASSWORD_RESET_TIMEOUT = 60 * 60

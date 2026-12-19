@@ -1,0 +1,22 @@
+{% extends 'email-base.html' %}
+{% block content %}
+<div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#c2403a;padding-bottom:10px;">Action needed</div>
+<h1 class="mmh-h1" style="margin:0 0 14px;font-family:'Playfair Display',Georgia,serif;font-size:30px;line-height:1.15;font-weight:600;color:#3f2a38;">{{ title }}</h1>
+<p style="margin:0;">Order <strong style="color:#3f2a38;">{{ order.order_number }}</strong> &middot; paid &#8377;{{ order.paid_amount|floatformat:"2g" }} ({{ order.get_payment_method_display }})</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0;background:#fbe3e8;border-radius:12px;font-size:14px;">
+    <tr><td style="padding:16px 20px;color:#4a3843;">
+        <strong style="color:#3f2a38;font-weight:500;">{{ order.customer_name }}</strong><br>
+        <a href="mailto:{{ order.customer_email }}" style="color:#9a4a6b;">{{ order.customer_email }}</a> &middot; {{ order.customer_phone }}<br><br>
+        <strong style="color:#3f2a38;font-weight:500;">Reason:</strong> {{ refund.get_reason_display }}<br>
+        {% if refund.amount %}<strong style="color:#3f2a38;font-weight:500;">Amount:</strong> &#8377;{{ refund.amount|floatformat:"2g" }}<br>{% endif %}
+        {% if refund.details %}<strong style="color:#3f2a38;font-weight:500;">Customer says:</strong> {{ refund.details|linebreaksbr }}<br>{% endif %}
+        {% if refund.photos %}<strong style="color:#3f2a38;font-weight:500;">Photos:</strong> {{ refund.photos|length }} attached in the admin<br>{% endif %}
+        {% if refund.payout_details %}<strong style="color:#3f2a38;font-weight:500;">Refund to:</strong> {{ refund.payout_details }}<br>{% endif %}
+        {% if refund.failure_reason %}<strong style="color:#c2403a;font-weight:500;">Problem:</strong> {{ refund.failure_reason }}{% endif %}
+    </td></tr>
+</table>
+{% if admin_url %}{% include 'email-button.html' with url=admin_url label="Open in Admin" %}{% endif %}
+<div style="clear:both;"></div>
+{% endblock %}
+{% block footer_help %}{% endblock %}
+{% block footer_note %}Sent to the store's order notification address.{% endblock %}

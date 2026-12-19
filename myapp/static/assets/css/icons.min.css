@@ -75,6 +75,8 @@
 .fa-circle-exclamation:before{content:"\f06a"}
 .fa-arrow-right-from-bracket:before{content:"\f08b"}
 .fa-lock:before{content:"\f023"}
+.fa-pen-to-square:before{content:"\f044"}
+.fa-hourglass-half:before{content:"\f252"}
 .fa-bag-shopping:before{content:"\f290"}
 .fa-eye-slash:before{content:"\f070"}
 .fa-chevron-up:before{content:"\f077"}
@@ -98,6 +100,7 @@
 .fa-circle-check:before{content:"\f058"}
 .fa-box-open:before{content:"\f49e"}
 .fa-pause:before{content:"\f04c"}
+.fa-arrows-rotate:before{content:"\f021"}
 .fa-hand-holding-heart:before{content:"\f4be"}
 .fa-arrow-right:before{content:"\f061"}
 .fa-heart:before{content:"\f004"}
@@ -107,7 +110,9 @@
 .fa-eye:before{content:"\f06e"}
 .fa-pen:before{content:"\f304"}
 .fa-phone:before{content:"\f095"}
+.fa-calendar-xmark:before{content:"\f273"}
 .fa-arrow-left:before{content:"\f060"}
+.fa-tag:before{content:"\f02b"}
 .fa-envelope:before{content:"\f0e0"}
 .fa-ribbon:before{content:"\f4d6"}
 .fa-house-heart:before{content:"\f4c9"}
@@ -135,6 +140,7 @@
 .fa-ruler-combined:before{content:"\f546"}
 .fa-pen-nib:before{content:"\f5ad"}
 .fa-link-slash:before{content:"\f127"}
+.fa-cookie-bite:before{content:"\f564"}
 .fa-check:before{content:"\f00c"}
 .fa-angle-left:before{content:"\f104"}
 .fa-triangle-exclamation:before{content:"\f071"}

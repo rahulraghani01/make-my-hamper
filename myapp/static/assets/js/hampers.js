@@ -616,16 +616,6 @@
             apply(root.getAttribute("data-theme") === "dark" ? "light" : "dark", true);
         });
     });
-    /* follow the device setting until the visitor picks one */
-    if (window.matchMedia) {
-        var mq = matchMedia("(prefers-color-scheme: dark)");
-        var onChange = function (e) {
-            var saved = null;
-            try { saved = localStorage.getItem("mmh-theme"); } catch (err) {}
-            if (!saved) apply(e.matches ? "dark" : "light", false);
-        };
-        if (mq.addEventListener) mq.addEventListener("change", onChange);
-    }
     sync();
 })();
 

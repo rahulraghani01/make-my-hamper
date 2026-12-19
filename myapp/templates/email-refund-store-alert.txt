@@ -1,0 +1,12 @@
+{% autoescape off %}{{ title }}
+
+Order:    {{ order.order_number }} (paid Rs. {{ order.paid_amount|floatformat:"2g" }}, {{ order.get_payment_method_display }})
+Customer: {{ order.customer_name }} | {{ order.customer_email }} | {{ order.customer_phone }}
+Reason:   {{ refund.get_reason_display }}{% if refund.amount %}
+Amount:   Rs. {{ refund.amount|floatformat:"2g" }}{% endif %}{% if refund.details %}
+Customer says: {{ refund.details }}{% endif %}{% if refund.payout_details %}
+Refund to: {{ refund.payout_details }}{% endif %}{% if refund.failure_reason %}
+Problem:  {{ refund.failure_reason }}{% endif %}
+{% if admin_url %}
+Open in admin: {{ admin_url }}
+{% endif %}{% endautoescape %}

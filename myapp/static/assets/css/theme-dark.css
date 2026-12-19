@@ -177,3 +177,8 @@ html.mmh-theme-anim, html.mmh-theme-anim *, html.mmh-theme-anim *::before, html.
 [data-theme="dark"] .mmh-coupon-applied { background: rgba(127, 216, 164, .08); border-color: rgba(127, 216, 164, .35); }
 [data-theme="dark"] .mmh-you-save { background: rgba(127, 216, 164, .08); }
 [data-theme="dark"] .mmh-coupon-tag { background: var(--mmh-accent); }
+
+/* refunds */
+[data-theme="dark"] .mmh-status.refunded, [data-theme="dark"] .mmh-status.partially_refunded, [data-theme="dark"] .mmh-status.refund-refunded { background: rgba(110, 190, 140, .15); color: #8fd3aa; }
+[data-theme="dark"] .mmh-status.refund-requested, [data-theme="dark"] .mmh-status.refund-processing { background: rgba(224, 179, 84, .15); color: #ecc777; }
+[data-theme="dark"] .mmh-status.refund-rejected, [data-theme="dark"] .mmh-status.refund-failed { background: rgba(239, 122, 116, .15); color: #f39893; }

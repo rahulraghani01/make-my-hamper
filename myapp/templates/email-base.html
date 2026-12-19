@@ -35,13 +35,11 @@
                     <!-- header -->
                     <tr>
                         <td align="center" style="padding:6px 0 22px;">
-                            {% if site_url and 'localhost' not in site_url and '127.0.0.1' not in site_url %}
-                            <!-- logo mark: PNG because Gmail and Outlook don't show SVG -->
-                            <a href="{{ site_url }}/" style="text-decoration:none;"><img src="{{ site_url }}/static/assets/img/hampers/logo-mark.png" width="64" height="64" alt="" style="display:block;margin:0 auto 10px;width:64px;height:64px;border:0;"></a>
-                            {% endif %}
-                            {% if site_url %}<a href="{{ site_url }}/" style="text-decoration:none;">{% endif %}
+                            <!-- logo mark: embedded PNG (Gmail and Outlook don't show SVG, and can't reach a dev computer) -->
+                            {% if public_url %}<a href="{{ public_url }}/" style="text-decoration:none;">{% endif %}<img src="{{ logo_src }}" width="64" height="64" alt="" style="display:block;margin:0 auto 10px;width:64px;height:64px;border:0;">{% if public_url %}</a>{% endif %}
+                            {% if public_url %}<a href="{{ public_url }}/" style="text-decoration:none;">{% endif %}
                             <span style="font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:34px;line-height:1;color:#3f2a38;font-weight:600;letter-spacing:.2px;">Make My <em style="color:#9a4a6b;font-weight:500;">Hamper</em></span>
-                            {% if site_url %}</a>{% endif %}
+                            {% if public_url %}</a>{% endif %}
                             <div style="font-family:'Plus Jakarta Sans','Segoe UI',Roboto,Arial,sans-serif;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#6e5d67;padding-top:8px;">{{ store_tagline }}</div>
                         </td>
                     </tr>
@@ -78,12 +76,12 @@
                                 {% for name, url in store_social.items %}<a href="{{ url }}" style="color:#9a4a6b;text-decoration:none;text-transform:capitalize;margin:0 8px;">{{ name }}</a>{% endfor %}
                             </div>
                             {% endif %}
-                            {% if site_url %}
+                            {% if public_url %}
                             <div style="padding-bottom:12px;">
-                                <a href="{{ site_url }}/shop" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Shop</a>
-                                <a href="{{ site_url }}/track-order" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Track Order</a>
-                                <a href="{{ site_url }}/contact" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Contact</a>
-                                <a href="{{ site_url }}/return-policy" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Returns</a>
+                                <a href="{{ public_url }}/shop" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Shop</a>
+                                <a href="{{ public_url }}/track-order" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Track Order</a>
+                                <a href="{{ public_url }}/contact" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Contact</a>
+                                <a href="{{ public_url }}/return-policy" style="color:#6e5d67;text-decoration:underline;margin:0 6px;">Returns</a>
                             </div>
                             {% endif %}
                             <div style="font-size:11.5px;">{% block footer_note %}{% if order.is_guest %}You're receiving this email because you placed an order with {{ store_name }}.{% else %}You're receiving this email because of activity on your {{ store_name }} account.{% endif %}{% endblock %}</div>

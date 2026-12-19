@@ -1,0 +1,25 @@
+{% extends 'email-base.html' %}
+{% block content %}
+<div style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:{% if refund.status == 'rejected' %}#c2403a{% else %}#9a4a6b{% endif %};padding-bottom:10px;">Order {{ order.order_number }}</div>
+<h1 class="mmh-h1" style="margin:0 0 14px;font-family:'Playfair Display',Georgia,serif;font-size:34px;line-height:1.15;font-weight:600;color:#3f2a38;">{{ headline }}</h1>
+<p style="margin:0 0 6px;">Hi {{ first_name }},</p>
+<p style="margin:0;">{{ message }}</p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0;background:#fbeef2;border-radius:14px;font-size:14px;">
+    <tr><td style="padding:18px 22px;color:#4a3843;">
+        {% if refund.status != 'requested' and refund.status != 'rejected' %}
+        <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#9a4a6b;">Refund amount</div>
+        <div style="font-family:'Playfair Display',Georgia,serif;font-size:30px;font-weight:600;color:#3f2a38;padding:2px 0 10px;">&#8377;{{ refund.amount|floatformat:"2g" }}</div>
+        {% endif %}
+        <strong style="color:#3f2a38;font-weight:500;">Reason:</strong> {{ refund.get_reason_display }}<br>
+        <strong style="color:#3f2a38;font-weight:500;">Status:</strong> {{ refund.get_status_display }}<br>
+        {% if refund.status == 'processing' or refund.status == 'refunded' %}<strong style="color:#3f2a38;font-weight:500;">Refunded to:</strong> {% if refund.method == 'razorpay' %}your original payment method{% else %}your UPI / bank account{% endif %}<br>{% endif %}
+        {% if refund.reference %}<strong style="color:#3f2a38;font-weight:500;">Reference:</strong> {{ refund.reference }}<br>{% endif %}
+        {% if refund.store_note %}<div style="margin-top:10px;padding-top:10px;border-top:1px solid #f0d5de;">{{ refund.store_note }}</div>{% endif %}
+    </td></tr>
+</table>
+{% if timing %}<p style="margin:0;color:#6b5763;font-size:14px;">{{ timing }}</p>{% endif %}
+{% if order_url %}{% include 'email-button.html' with url=order_url label="View Order & Refund" %}{% endif %}
+<div style="clear:both;"></div>
+{% endblock %}
+{% block footer_note %}You're receiving this email because of a refund on order {{ order.order_number }}.{% endblock %}

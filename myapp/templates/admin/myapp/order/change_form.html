@@ -12,6 +12,13 @@
 
 {% block form_top %}
 {% if order_obj %}
+{% for r in open_refunds %}
+<div class="mmh-note mmh-note--bad" style="margin-bottom:16px;align-items:center">
+  <i class="fa-solid fa-rotate-left"></i>
+  <div style="flex:1">{% if r.status == 'requested' and r.kind == 'cancellation' %}<strong>The customer wants to cancel - please don't pack this order yet</strong> · {{ r.get_reason_display }} · {{ r.created_at|timesince }} ago{% elif r.status == 'requested' %}<strong>Refund request from the customer</strong> · {{ r.get_reason_display }} · {{ r.created_at|timesince }} ago{% else %}<strong>A refund needs finishing</strong> · {% if r.amount %}₹{{ r.amount }} · {% endif %}{{ r.failure_reason }}{% endif %}</div>
+  <a class="mmh-btn mmh-btn--sm" href="{% url 'admin:order_refund' order_obj.pk %}?refund={{ r.pk }}">{% if r.status == 'requested' and r.kind == 'cancellation' %}Review cancellation{% elif r.status == 'requested' %}Review request{% else %}Finish refund{% endif %}</a>
+</div>
+{% endfor %}
 <div class="mmh-order-hero">
   <article class="mmh-card"><div class="mmh-card__body" style="padding:20px">
     <div class="mmh-order-hero__top">
@@ -34,6 +41,9 @@
       {% if can_collect and perms.myapp.change_order %}
         <button type="button" class="mmh-btn mmh-btn--ghost mmh-btn--sm" data-collect-url="{% url 'admin:order_collect' order_obj.pk %}"><i class="fa-regular fa-hand-holding-dollar"></i>Record cash received</button>
       {% endif %}
+      {% if can_refund and perms.myapp.change_order %}
+        <a class="mmh-btn mmh-btn--ghost mmh-btn--sm" href="{% url 'admin:order_refund' order_obj.pk %}"><i class="fa-regular fa-rotate-left"></i>Refund</a>
+      {% endif %}
       <a class="mmh-btn mmh-btn--ghost mmh-btn--sm" href="tel:+91{{ order_obj.customer_phone }}"><i class="fa-regular fa-phone"></i>Call</a>
       <a class="mmh-btn mmh-btn--ghost mmh-btn--sm" href="https://wa.me/91{{ order_obj.customer_phone }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i>WhatsApp</a>
     </div>
@@ -44,6 +54,7 @@
       <div class="mmh-muted" style="font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Ship to</div>
       <strong>{{ order_obj.shipping_name }}</strong> · {{ order_obj.shipping_phone }}<br>{{ order_obj.shipping_address }}
       {% if order_obj.order_notes %}<div class="mmh-note" style="margin-top:10px"><i class="fa-regular fa-note-sticky"></i><div>{{ order_obj.order_notes }}</div></div>{% endif %}
+      {% if order_obj.cancel_reason %}<div class="mmh-note mmh-note--bad" style="margin-top:10px"><i class="fa-regular fa-ban"></i><div><strong>Cancellation reason:</strong> {{ cancel_reason_label }}{% if order_obj.cancel_note %} - “{{ order_obj.cancel_note }}”{% endif %}</div></div>{% endif %}
     </div>
     <dl class="mmh-kv" style="margin-top:16px">
       <dt>Items at original price</dt><dd>{{ order_obj.subtotal|inr:2 }}</dd>

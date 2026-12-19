@@ -1,8 +1,8 @@
 {% autoescape off %}Hi {{ first_name }},
 
 {{ headline }}.
-{{ status_message }}{% if order.status == "cancelled" %}{% if order.payment_status == "paid" or order.payment_status == "refunded" %}
-The amount you paid online will be refunded to your original payment method within 5-7 business days.{% endif %}{% endif %}
+{{ status_message }}{% if order.status == "cancelled" %}{% if order.payment_status in "paid partially_refunded refunded" %}
+We have started a full refund of the amount you paid - you will get a separate email confirming it.{% endif %}{% endif %}
 
 Order:         {{ order.order_number }}
 Status:        {{ order.get_status_display }}

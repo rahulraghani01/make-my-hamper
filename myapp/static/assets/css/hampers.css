@@ -98,7 +98,7 @@ img { max-width: 100%; }
 .mmh-logo-name { font: 600 26px/1 var(--mmh-serif); letter-spacing: .01em; }
 .mmh-logo-name em { font-style: italic; color: var(--mmh-teal); }
 .mmh-logo-tag { margin-top: 4px; font: 400 10.5px/1 var(--mmh-sans); letter-spacing: .28em; text-transform: uppercase; color: var(--mmh-muted); }
-.mmh-auth { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; font-size: 13px; letter-spacing: .04em; }
+.mmh-auth { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 13px; letter-spacing: .04em; }
 .mmh-auth a { color: var(--mmh-ink); padding: 6px 4px; }
 .mmh-auth a:hover { color: var(--mmh-teal); }
 .mmh-auth span { color: var(--mmh-line); }
@@ -1471,3 +1471,87 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible {
 .mmh-you-save { margin-top: 10px; padding: 8px 12px; border-radius: 10px; background: rgba(47, 125, 79, .08); color: #2f7d4f;
   font-size: 13px; font-weight: 600; text-align: center; }
 .mmh-you-save i { margin-right: 4px; }
+
+/* payment page: cancelled / failed notice */
+.mmh-pay-note { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5;
+  background: var(--mmh-blush, #fbeef2); color: var(--mmh-rose-deep, #7d3956); border: 1px solid rgba(154, 74, 107, .25); }
+
+/* ---------- refunds: status pills, order-page tracker, "Report a problem" page ---------- */
+.mmh-status.refunded, .mmh-status.partially_refunded, .mmh-status.refund-refunded { background: #e6f4ec; color: #2f6b47; }
+.mmh-status.refund-requested, .mmh-status.refund-processing { background: #fdf3e2; color: #946318; }
+.mmh-status.refund-rejected, .mmh-status.refund-failed { background: #fdecec; color: var(--mmh-sale); }
+
+.mmh-refund-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.mmh-refund-item { border: 1px solid var(--mmh-line); border-radius: var(--mmh-radius); padding: 16px 18px; background: var(--mmh-surface); }
+.mmh-refund-item__top { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; }
+.mmh-refund-item__top strong { display: block; color: var(--mmh-ink); font-weight: 500; }
+.mmh-refund-item__top small { color: var(--mmh-muted); font-size: 12.5px; }
+.mmh-refund-amount { font: 500 20px/1.2 var(--mmh-serif); color: var(--mmh-ink); margin-top: 6px; }
+.mmh-refund-note { margin: 10px 0 0; font-size: 13.5px; color: var(--mmh-text); }
+.mmh-refund-track { display: grid; grid-template-columns: repeat(3, 1fr); list-style: none; margin: 14px 0 0; padding: 0; }
+.mmh-refund-track li { position: relative; padding-top: 18px; font-size: 12px; color: var(--mmh-muted); text-align: center; }
+.mmh-refund-track li::before { content: ""; position: absolute; top: 4px; left: 50%; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--mmh-line); z-index: 1; }
+.mmh-refund-track li::after { content: ""; position: absolute; top: 8px; left: -50%; width: 100%; height: 2px; background: var(--mmh-line); }
+.mmh-refund-track li:first-child::after { display: none; }
+.mmh-refund-track li.done, .mmh-refund-track li.current { color: var(--mmh-ink); }
+.mmh-refund-track li.done::before, .mmh-refund-track li.done::after { background: var(--mmh-teal); }
+.mmh-refund-track li.current::before { background: var(--mmh-surface); box-shadow: 0 0 0 2px var(--mmh-teal); }
+
+.mmh-refund-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; margin-bottom: 60px; }
+.mmh-refund-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; margin-bottom: 22px; }
+.mmh-refund-head h2 { font: 500 24px/1.2 var(--mmh-serif); margin: 0 0 6px; color: var(--mmh-ink); }
+.mmh-refund-head p { margin: 0; color: var(--mmh-muted); font-size: 14px; }
+.mmh-refund-deadline { flex: none; padding: 6px 12px; border-radius: 999px; background: var(--mmh-blush); color: var(--mmh-rose-deep); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.mmh-legend { font-size: 14px; font-weight: 500; color: var(--mmh-ink); margin-bottom: 10px; float: none; width: auto; }
+.mmh-reason-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mmh-reason { padding: 14px 16px; gap: 12px; height: 100%; }
+.mmh-reason i { font-size: 18px; width: 22px; }
+.mmh-reason strong { font-size: 14px; }
+.mmh-dropzone { display: flex; align-items: center; gap: 14px; padding: 18px 20px; border: 1.5px dashed var(--mmh-line); border-radius: var(--mmh-radius); background: var(--mmh-surface); cursor: pointer; transition: border-color .2s, background .2s; }
+.mmh-dropzone:hover, .mmh-dropzone:focus-within { border-color: var(--mmh-teal); background: var(--mmh-blush); }
+.mmh-dropzone.is-invalid { border-color: var(--mmh-sale); }
+.mmh-dropzone i { font-size: 24px; color: var(--mmh-teal); }
+.mmh-dropzone strong { display: block; color: var(--mmh-ink); font-weight: 500; font-size: 14px; }
+.mmh-dropzone small { color: var(--mmh-muted); font-size: 12.5px; }
+.mmh-dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.mmh-photo-previews { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--mmh-muted); }
+.mmh-photo-previews img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; border: 1px solid var(--mmh-line); }
+.mmh-refund-aside h3 { font: 500 20px/1.2 var(--mmh-serif); margin: 0 0 14px; color: var(--mmh-ink); }
+.mmh-steps { list-style: none; counter-reset: step; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; }
+.mmh-steps li { counter-increment: step; position: relative; padding-left: 40px; font-size: 13.5px; }
+.mmh-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--mmh-blush); color: var(--mmh-rose-deep); font-weight: 600; display: grid; place-items: center; font-size: 13px; }
+.mmh-steps strong { display: block; color: var(--mmh-ink); font-weight: 500; }
+.mmh-steps span { color: var(--mmh-muted); }
+@media (max-width: 991px) {
+  .mmh-refund-wrap { grid-template-columns: 1fr; }
+}
+@media (max-width: 575px) {
+  .mmh-reason-grid { grid-template-columns: 1fr; }
+  .mmh-refund-head { flex-direction: column; }
+  .mmh-refund-item__top { flex-direction: column; }
+  .mmh-refund-item__top .text-end { text-align: left !important; }
+}
+
+/* refund policy summary */
+.mmh-policy-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 24px 0 32px; }
+.mmh-policy-summary > div { padding: 18px; border: 1px solid var(--mmh-line); border-radius: var(--mmh-radius); background: var(--mmh-surface); }
+.mmh-policy-summary i { font-size: 22px; color: var(--mmh-teal); display: block; margin-bottom: 10px; }
+.mmh-policy-summary strong { display: block; color: var(--mmh-ink); font-weight: 500; margin-bottom: 4px; }
+.mmh-policy-summary span { font-size: 13.5px; color: var(--mmh-muted); line-height: 1.55; }
+@media (max-width: 767px) { .mmh-policy-summary { grid-template-columns: 1fr; } }
+
+/* cancel page */
+.mmh-cancel-note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin: 4px 0 20px; border-radius: var(--mmh-radius); background: var(--mmh-blush); color: var(--mmh-text); font-size: 13.5px; line-height: 1.55; }
+.mmh-cancel-note i { color: var(--mmh-teal); font-size: 18px; margin-top: 1px; }
+.mmh-cancel-note strong { color: var(--mmh-ink); font-weight: 500; }
+.mmh-steps--plain li { padding-left: 0; }
+.mmh-steps--plain li::before { display: none; }
+.mmh-hold-banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; margin-bottom: 16px; border-radius: var(--mmh-radius); background: #fdf3e2; color: #6e4a12; font-size: 14px; }
+.mmh-hold-banner i { font-size: 18px; margin-top: 2px; }
+[data-theme="dark"] .mmh-hold-banner { background: rgba(224, 179, 84, .14); color: #ecc777; }
+
+/* cancel form: required marker + live word counter */
+.mmh-form label .req { color: var(--mmh-rose); font-weight: 700; margin-left: 2px; }
+.mmh-word-count { display: block; margin-top: 6px; font-size: 12px; color: var(--mmh-muted); text-align: right; }
+.mmh-word-count.is-done { color: #2e7d4f; font-weight: 600; }
+[data-theme="dark"] .mmh-word-count.is-done { color: #7fd1a0; }

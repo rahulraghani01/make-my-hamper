@@ -14,6 +14,7 @@
 
                 {% if gateway_ready %}
                 <button type="button" id="pay-btn" class="mmh-btn mmh-btn-block">Pay &#8377;{{ order.grand_total|floatformat:"2g" }} Securely</button>
+                <p id="pay-note" class="mmh-pay-note" role="alert" hidden></p>
                 <p class="mmh-fineprint">UPI, cards, net banking and wallets - processed securely by Razorpay. We never see or store your card details.</p>
                 <form id="verify-form" method="post" action="/payment/{{ order.order_number }}/verify">
                     {% csrf_token %}
@@ -51,8 +52,12 @@
         name: "Make My Hamper",
         description: "Order {{ order.order_number|escapejs }}",
         order_id: "{{ razorpay_order_id|escapejs }}",
-        prefill: { name: "{{ order.customer_name|escapejs }}", email: "{{ order.customer_email|escapejs }}", contact: "{{ order.customer_phone|escapejs }}" },
+        prefill: { name: "{{ order.customer_name|escapejs }}", email: "{{ order.customer_email|escapejs }}", contact: "{% if order.customer_phone %}+91{{ order.customer_phone|escapejs }}{% endif %}" },
         theme: { color: "#9a4a6b" },
+        modal: {
+            // customer closed the window without paying: the order stays reserved, they can retry or pick COD
+            ondismiss: function () { showNote('Payment cancelled. Your order is saved - tap Pay to try again, or switch to Cash on Delivery.'); }
+        },
         handler: function (response) {
             form.razorpay_order_id.value = response.razorpay_order_id;
             form.razorpay_payment_id.value = response.razorpay_payment_id;
@@ -60,13 +65,28 @@
             form.submit();
         }
     };
-    var rzp = new Razorpay(options);
+    var note = document.getElementById('pay-note');
+    function showNote(text) { note.textContent = text; note.hidden = false; }
+    var rzp = typeof Razorpay === 'undefined' ? null : new Razorpay(options);
+    if (!rzp) { document.getElementById('pay-btn').addEventListener('click', function () { showNote('The payment window could not load. Check your connection and try again.'); }); return; }
+    // Razorpay keeps its window open after a failed attempt so the customer can retry another way;
+    // record the failure in the background and tell them, without closing the window.
     rzp.on('payment.failed', function (response) {
-        form.razorpay_order_id.value = "{{ razorpay_order_id|escapejs }}";
-        form.error_description.value = (response.error && response.error.description) || 'Payment failed';
-        form.submit();
+        var reason = (response.error && response.error.description) || 'Payment failed';
+        showNote(reason + ' You can try again or switch to Cash on Delivery.');
+        var data = new FormData();
+        data.append('csrfmiddlewaretoken', form.csrfmiddlewaretoken.value);
+        data.append('razorpay_order_id', "{{ razorpay_order_id|escapejs }}");
+        data.append('razorpay_payment_id', (response.error && response.error.metadata && response.error.metadata.payment_id) || '');
+        data.append('error_description', reason);
+        fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', redirect: 'manual' }).catch(function () {});
     });
-    document.getElementById('pay-btn').addEventListener('click', function (e) { e.preventDefault(); rzp.open(); });
+    document.getElementById('pay-btn').addEventListener('click', function (e) {
+        e.preventDefault();
+        note.hidden = true;
+        if (typeof Razorpay === 'undefined') { showNote('The payment window could not load. Check your connection and try again.'); return; }
+        rzp.open();
+    });
 })();
 </script>
 {% endif %}

@@ -16,7 +16,7 @@ from django.db.models.functions import ExtractHour, ExtractWeekDay, TruncDate
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import (Cart, CartItem, ContactEnquiry, NewsletterSubscriber, Order, OrderItem, Payment, Product,
+from .models import (Cart, Refund, CartItem, ContactEnquiry, NewsletterSubscriber, Order, OrderItem, Payment, Product,
                      ProductReview, User, Wishlist)
 
 ZERO = Decimal("0")
@@ -376,9 +376,16 @@ def attention_items(request=None):
          Order.objects.filter(payment_method="online", payment_status__in=("pending", "failed"), status="pending",
                               created_at__lt=stale).count(),
          _cl("order", "payment_method__exact=online&status__exact=pending"), "serious"),
-        ("refund_needed", "fa-rotate-left", "Paid orders that were cancelled (refund due)",
-         Order.objects.filter(status="cancelled", payment_status="paid").count(),
+        ("refund_due", "fa-hand-holding-dollar", "Cancelled orders that were paid (refund due)",
+         Order.objects.filter(status="cancelled", payment_status__in=("paid", "partially_refunded"))
+         .exclude(refunds__status__in=("requested", "failed")).count(),
          _cl("order", "status__exact=cancelled&payment_status__exact=paid"), "critical"),
+        ("refund_requests", "fa-rotate-left", "Cancellation & refund requests to review",
+         Refund.objects.filter(status="requested").count(),
+         _cl("refund", "status__exact=requested"), "serious"),
+        ("refund_failed", "fa-circle-exclamation", "Refunds that need finishing by hand",
+         Refund.objects.filter(status="failed").count(),
+         _cl("refund", "status__exact=failed"), "critical"),
         ("out_of_stock", "fa-box-open", "Active hampers out of stock",
          Product.objects.filter(is_active=True, stock_quantity=0).count(),
          _cl("product", "is_active__exact=1&stock=out"), "critical"),

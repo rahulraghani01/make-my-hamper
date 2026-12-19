@@ -21,7 +21,7 @@ from . import admin_stats, throttle
 # (model_name, icon, badge key from admin_stats.attention_items)
 SIDEBAR = [
     ("Sales", [("order", "fa-bag-shopping", "orders"), ("payment", "fa-credit-card", None),
-               ("coupon", "fa-ticket", None)]),
+               ("refund", "fa-rotate-left", "refunds"), ("coupon", "fa-ticket", None)]),
     ("Catalogue", [("product", "fa-gift", "stock"), ("hampertype", "fa-boxes-stacked", None),
                    ("occasion", "fa-champagne-glasses", None), ("event", "fa-calendar-days", None),
                    ("recipient", "fa-user-group", None), ("collection", "fa-layer-group", None)]),
@@ -38,6 +38,7 @@ BADGES = {
     "stock": ("out_of_stock", "low_stock"),
     "reviews": ("unapproved_reviews",),
     "enquiries": ("new_enquiries",),
+    "refunds": ("refund_requests", "refund_failed", "refund_due"),
 }
 
 
@@ -134,6 +135,7 @@ class StoreAdminSite(admin.AdminSite):
             path("api/orders/<int:pk>/collect/", self.admin_view(self.order_collect_api), name="order_collect"),
             path("api/products/<int:pk>/stock/", self.admin_view(self.product_stock_api), name="product_stock"),
             path("orders/<int:pk>/invoice/", self.admin_view(self.invoice_view), name="order_invoice"),
+            path("orders/<int:pk>/refund/", self.admin_view(self.order_refund_view), name="order_refund"),
         ]
         return custom + super().get_urls()
 
@@ -248,7 +250,9 @@ class StoreAdminSite(admin.AdminSite):
         return JsonResponse({"ok": True, "changed": changed, "status": order.status,
                              "status_label": order.get_status_display(), "payment_status": order.payment_status,
                              "message": f"{order.order_number} is now {order.get_status_display()}."
-                             + (" The customer was emailed." if changed else "")})
+                             + (" The customer was emailed." if changed else "")
+                             + (f" It was paid - open the order to refund ₹{order.refundable_amount:,.2f}."
+                                if changed and order.status == "cancelled" and order.refundable_amount > 0 else "")})
 
     def order_collect_api(self, request, pk):
         from .orders import mark_cod_collected
@@ -289,6 +293,83 @@ class StoreAdminSite(admin.AdminSite):
 
         LogEntry.objects.log_actions(user_id=request.user.pk, queryset=[obj], action_flag=CHANGE,
                                      change_message=message, single_object=True)
+
+    # ------------------------------------------------------------------ refunds
+    def order_refund_view(self, request, pk):
+        """Issue a refund on an order, or approve / reject / retry a refund request (?refund=<id>)."""
+        from decimal import Decimal, InvalidOperation
+
+        from django.contrib import messages
+        from django.shortcuts import redirect
+
+        from .models import Order, Refund
+        from .refunds import RefundError, default_method, issue_refund, reject_request
+
+        self._require(request, "change_order")
+        order = get_object_or_404(Order, pk=pk)
+        pending = None
+        if request.GET.get("refund") or request.POST.get("refund"):
+            pending = get_object_or_404(Refund, pk=request.GET.get("refund") or request.POST.get("refund"), order=order)
+            if pending.status not in ("requested", "failed"):
+                pending = None
+        order_url = reverse(f"{self.name}:myapp_order_change", args=[order.pk])
+        method = pending.method if pending and pending.status == "requested" and pending.method == "manual" else default_method(order)
+        form = {"amount": f"{order.refundable_amount:.2f}", "method": method, "reason": pending.reason if pending else "other",
+                "reference": "", "note": ""}
+        error = ""
+        if pending and pending.amount and pending.status == "failed":
+            form["amount"] = f"{min(pending.amount, order.refundable_amount):.2f}"
+        if request.method == "POST":
+            form = {k: (request.POST.get(k) or "").strip() for k in ("amount", "method", "reason", "reference", "note")}
+            try:
+                if request.POST.get("decision") == "reject":
+                    if pending is None or pending.status != "requested":
+                        raise RefundError("There is no request to reject.")
+                    if len(form["note"]) < 5:
+                        raise RefundError("Tell the customer why (this is emailed to them).")
+                    reject_request(pending, form["note"], request)
+                    if pending.kind == "cancellation":
+                        self._log_change(request, order, "Cancellation request declined - order continues")
+                        messages.success(request, "Cancellation declined - the order continues and the customer has been emailed.")
+                    else:
+                        self._log_change(request, order, f"Refund request #{pending.pk} not approved")
+                        messages.success(request, "Request marked as not approved and the customer has been emailed.")
+                    return redirect(order_url)
+                try:
+                    amount = Decimal(form["amount"].replace(",", ""))
+                except InvalidOperation:
+                    raise RefundError("Enter a valid amount.")
+                if form["method"] not in dict(Refund.METHODS):
+                    raise RefundError("Choose how to refund.")
+                reason = form["reason"] if form["reason"] in dict(Refund.REASONS) else "other"
+                if not (0 < amount <= order.refundable_amount):  # check before cancelling anything
+                    raise RefundError(f"Enter an amount between ₹1 and ₹{order.refundable_amount:,.2f}.")
+                if form["method"] == "manual" and not form["reference"]:
+                    raise RefundError("Enter the UPI / bank transfer reference for a manual refund.")
+                if pending and pending.kind == "cancellation" and pending.status == "requested" and order.status != "cancelled":
+                    from .orders import cancel_order
+                    # notify=False: the refund email tells the customer it is cancelled and refunded
+                    cancel_order(order.pk, reason="Cancellation approved by store", request=request, notify=False)
+                    self._log_change(request, order, "Cancellation request approved - order cancelled")
+                    order.refresh_from_db()
+                refund = issue_refund(order.pk, amount, reason=reason, kind="store", method=form["method"],
+                                      refund=pending, reference=form["reference"][:100], store_note=form["note"][:300],
+                                      request=request)
+                self._log_change(request, order, f"Refund of Rs {refund.amount} ({refund.get_method_display()}) - {refund.get_status_display()}")
+                messages.success(request, f"Refund of ₹{refund.amount:,.2f} {'completed' if refund.status == 'refunded' else 'started'} "
+                                          "and the customer has been emailed.")
+                return redirect(order_url)
+            except RefundError as exc:
+                error = str(exc)
+                if pending:
+                    pending.refresh_from_db()
+        context = {**self.each_context(request), "title": f"Refund · {order.order_number}", "order": order,
+                   "pending": pending, "form": form, "error": error, "order_url": order_url,
+                   "reasons": Refund.REASONS, "methods": Refund.METHODS,
+                   "gateway_ok": default_method(order) == "razorpay",
+                   "history": order.refunds.exclude(pk=pending.pk if pending else None)}
+        request.current_app = self.name
+        return TemplateResponse(request, "admin/myapp/order/refund.html", context)
 
     # ------------------------------------------------------------------ invoice
     def invoice_view(self, request, pk):

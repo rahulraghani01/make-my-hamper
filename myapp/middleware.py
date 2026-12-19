@@ -20,6 +20,11 @@ def _release():
             logger.info("Released unpaid orders: %s", ", ".join(released))
     except Exception:
         logger.exception("release_unpaid_orders failed")
+    try:
+        from .refunds import sync_processing_refunds
+        sync_processing_refunds()
+    except Exception:
+        logger.exception("sync_processing_refunds failed")
     finally:
         close_old_connections()
 

@@ -6,17 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="{% block meta_description %}Make My Hamper - thoughtfully curated gift hampers for birthdays, anniversaries, weddings, festivals and every moment that matters.{% endblock %}">
     <meta name="keywords" content="gift hampers, personalized hampers, birthday hampers, anniversary gifts, corporate gifting, Diwali hampers">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="light">
     <meta name="theme-color" content="#ffffff">
     <!-- apply the saved theme before anything paints (no white flash in dark mode) -->
     <script>
         (function () {
             var t = null;
             try { t = localStorage.getItem("mmh-theme"); } catch (e) {}
-            if (t !== "dark" && t !== "light") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            if (t !== "dark") t = "light"; /* light for everyone until they pick dark themselves */
             var r = document.documentElement;
             r.setAttribute("data-theme", t); r.setAttribute("data-bs-theme", t);
-            if (t === "dark") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#151014");
+            if (t === "dark") {
+                document.querySelector('meta[name="theme-color"]').setAttribute("content", "#151014");
+                document.querySelector('meta[name="color-scheme"]').setAttribute("content", "dark");
+            }
         })();
     </script>
     <title>{% block title %}Make My Hamper | Thoughtfully Curated. Beautifully Gifted.{% endblock %}</title>
@@ -31,14 +34,14 @@
 
     <link rel="stylesheet" href="/static/assets/css/bootstrap.min.css">
     <!-- only the icons the storefront uses: rebuild with  python tools/build_icons.py  after adding new icons -->
-    <link rel="stylesheet" href="/static/assets/css/icons.min.css?v=6">
+    <link rel="stylesheet" href="/static/assets/css/icons.min.css?v=8">
     <link rel="stylesheet" href="/static/assets/css/style.css?v=2">
     <!-- bump ?v= when hampers.css / hampers.js change so browsers fetch the new files -->
-    <link rel="stylesheet" href="/static/assets/css/hampers.css?v=25">
+    <link rel="stylesheet" href="/static/assets/css/hampers.css?v=30">
     {% if chatbot_enabled %}<link rel="stylesheet" href="/static/assets/css/hami.css?v=3">{% endif %}
 
     {% block extra_head %}{% endblock %}
-    <link rel="stylesheet" href="/static/assets/css/theme-dark.css?v=7">
+    <link rel="stylesheet" href="/static/assets/css/theme-dark.css?v=8">
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
@@ -86,6 +89,10 @@
                         <button type="button" class="mmh-icon-btn mmh-theme-toggle" aria-label="Switch to dark mode" title="Dark / light mode">
                             <svg class="mmh-ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><svg class="mmh-ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
                         </button>
+                        <a href="/cart" class="mmh-icon-btn" aria-label="Shopping cart">
+                            <i class="far fa-bag-shopping"></i>
+                            {% if cart_count %}<span class="mmh-count">{{ cart_count }}</span>{% endif %}
+                        </a>
                         {% if current_user %}
                         <div class="dropdown mmh-account-menu">
                             <button class="mmh-icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="My account">
@@ -106,10 +113,6 @@
                         </div>
                         <a href="/login" class="mmh-icon-btn d-lg-none" aria-label="Sign in"><i class="far fa-user"></i></a>
                         {% endif %}
-                        <a href="/cart" class="mmh-icon-btn" aria-label="Shopping cart">
-                            <i class="far fa-bag-shopping"></i>
-                            {% if cart_count %}<span class="mmh-count">{{ cart_count }}</span>{% endif %}
-                        </a>
                     </div>
                 </div>
             </div>
@@ -246,7 +249,7 @@
                         <li><a href="/track-order">Track Your Order</a></li>
                         {% if current_user %}<li><a href="/orders">My Orders</a></li>{% endif %}
                         <li><a href="/wishlist">Wishlist</a></li>
-                        <li><a href="/return-policy">Return &amp; Refund Policy</a></li>
+                        <li><a href="/return-policy">Refund &amp; Cancellation Policy</a></li>
                         <li><a href="/privacy-policy">Privacy Policy</a></li>
                         <li><a href="/terms">Terms &amp; Conditions</a></li>
                     </ul>
@@ -309,8 +312,8 @@
     {% endif %}
 
     <script src="/static/assets/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/assets/js/hampers.js?v=12"></script>
-    {% if chatbot_enabled %}<script src="/static/assets/js/hami.js?v=5" defer></script>{% endif %}
+    <script src="/static/assets/js/hampers.js?v=13"></script>
+    {% if chatbot_enabled %}<script src="/static/assets/js/hami.js?v=6" defer></script>{% endif %}
     {% block extra_js %}{% endblock %}
 <form id="mmh-logout-form" method="post" action="/logout" hidden>{% csrf_token %}</form>
 </body>

@@ -113,8 +113,12 @@
             welcome = data;
             body.innerHTML = "";
             addMessage("bot", data.welcome);
-            (data.messages || []).forEach(function (m) { addMessage(m.role, m.text); });
-            setChips(data.messages && data.messages.length ? [] : data.suggestions);
+            // re-draw the conversation, including the hamper cards each answer suggested
+            (data.messages || []).forEach(function (m) {
+                addMessage(m.role, m.text);
+                if (m.products) { addProducts(m.products); }
+            });
+            setChips(data.messages && data.messages.length ? (data.last_suggestions || []) : data.suggestions);
         }).catch(function () {
             loaded = false;
             addMessage("error", "Siya can't connect right now. Please try again in a moment.");
@@ -165,6 +169,14 @@
         input.style.height = "auto";
         input.style.height = Math.min(input.scrollHeight, 110) + "px";
     }
+
+    // on phones, opening a suggested hamper minimises the chat so the product page is fully visible;
+    // the conversation stays saved and comes back when the launcher is tapped again
+    var phone = window.matchMedia ? matchMedia("(max-width: 767px)") : { matches: false };
+    body.addEventListener("click", function (e) {
+        var link = e.target.closest && e.target.closest(".hami-card a[href]");
+        if (link && phone.matches && !e.ctrlKey && !e.metaKey && !e.shiftKey) { close(); }
+    });
 
     launcher.addEventListener("click", function () { open(); });
     panel.querySelector("[data-hami-close]").addEventListener("click", close);
