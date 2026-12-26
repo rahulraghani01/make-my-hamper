@@ -432,8 +432,10 @@ class CheckoutTests(StoreTestCase):
         payment.save()
         url = f"/payment/{order.order_number}/verify"
         # forged signature is rejected
-        self.client.post(url, {"razorpay_order_id": "order_ABC", "razorpay_payment_id": "pay_1",
-                               "razorpay_signature": "forged"})
+        with mock.patch("myapp.views._razorpay_request", return_value={"id": "order_RETRY"}):
+            response = self.client.post(url, {"razorpay_order_id": "order_ABC", "razorpay_payment_id": "pay_1",
+                                              "razorpay_signature": "forged"})
+        self.assertContains(response, "order_RETRY", status_code=400)  # rejected, with a fresh order to retry
         order.refresh_from_db()
         self.assertEqual(order.payment_status, "failed")
         # valid signature confirms the order
@@ -477,15 +479,35 @@ class CheckoutTests(StoreTestCase):
         order = self._online_order()
         with mock.patch("myapp.views._razorpay_request", side_effect=RazorpayAuthError("401")):
             response = self.client.get(f"/payment/{order.order_number}")
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Switch to Cash on Delivery")
-        self.assertNotContains(response, "checkout.razorpay.com")
+        self.assertContains(response, "Switch to Cash on Delivery", status_code=401)
+        self.assertNotContains(response, "checkout.razorpay.com", status_code=401)
+
+    @override_settings(RAZORPAY_KEY_ID="rzp_test_x", RAZORPAY_KEY_SECRET="test_secret")
+    def test_gateway_rejection_reason_is_logged(self):
+        import io
+        import urllib.error
+        order = self._online_order()
+        error = urllib.error.HTTPError("https://api.razorpay.com/v1/orders", 400, "Bad Request", {},
+                                       io.BytesIO(b'{"error": {"description": "Account not activated"}}'))
+        with mock.patch("myapp.views.urllib.request.urlopen", side_effect=error), \
+                self.assertLogs("myapp.views", "ERROR") as logs:
+            response = self.client.get(f"/payment/{order.order_number}")
+        self.assertEqual(response.status_code, 500)
+        self.assertIn("Account not activated", "\n".join(logs.output))
+
+    @override_settings(RAZORPAY_KEY_ID="rzp_test_x", RAZORPAY_KEY_SECRET="test_secret")
+    def test_unreachable_gateway_returns_500_with_cod_option(self):
+        order = self._online_order()
+        with mock.patch("myapp.views._razorpay_request", side_effect=OSError("timeout")):
+            response = self.client.get(f"/payment/{order.order_number}")
+        self.assertContains(response, "Switch to Cash on Delivery", status_code=500)
 
     @override_settings(RAZORPAY_KEY_ID="rzp_test_x", RAZORPAY_KEY_SECRET="test_secret")
     def test_verify_with_missing_fields_does_not_mark_paid_or_failed(self):
         order = self._online_order()
         order.payments.update(gateway_order_id="order_M")
-        self.client.post(f"/payment/{order.order_number}/verify", {"razorpay_order_id": "order_M"})
+        response = self.client.post(f"/payment/{order.order_number}/verify", {"razorpay_order_id": "order_M"})
+        self.assertEqual(response.status_code, 400)
         order.refresh_from_db()
         self.assertEqual(order.payment_status, "pending")
         self.assertEqual(order.payments.get().status, "created")

@@ -1078,6 +1078,8 @@ def _razorpay_request(path, payload):
     except urllib.error.HTTPError as exc:
         if exc.code == 401:
             raise RazorpayAuthError("Razorpay rejected the API keys - check RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET") from exc
+        # the body says why (e.g. account not activated, amount over the limit); without it a 400 is a mystery
+        logger.error("Razorpay %s returned HTTP %s: %s", path, exc.code, exc.read().decode(errors="replace")[:500])
         raise
 
 
@@ -1103,11 +1105,11 @@ def payment_page(request, order_number):
         except RazorpayAuthError as exc:
             logger.error("Razorpay order creation for %s failed: %s", order.order_number, exc)
             messages.error(request, "Online payment is not available right now. You can switch this order to Cash on Delivery.")
-            return render(request, "payment-method.html", {"order": order, "gateway_ready": False})
+            return render(request, "payment-method.html", {"order": order, "gateway_ready": False}, status=401)
         except (OSError, ValueError, KeyError) as exc:  # URLError, timeouts, connection resets
             logger.exception("Razorpay order creation failed for %s: %s", order.order_number, exc)
             messages.error(request, "We couldn't reach the payment gateway. Please try again in a moment.")
-            return render(request, "payment-method.html", {"order": order, "gateway_ready": False})
+            return render(request, "payment-method.html", {"order": order, "gateway_ready": False}, status=500)
         payment = order.payments.filter(method="online", status="created", gateway_order_id="").first() \
             or Payment(order=order, method="online", gateway="razorpay", amount=order.grand_total)
         payment.gateway_order_id = rp_order["id"]
@@ -1116,6 +1118,14 @@ def payment_page(request, order_number):
         "order": order, "gateway_ready": True, "razorpay_key": settings.RAZORPAY_KEY_ID,
         "razorpay_order_id": payment.gateway_order_id, "amount_paise": amount_paise,
     })
+
+
+def _payment_rejected(request, order_number):
+    """Shows the payment page again with HTTP 400, so the customer can retry or pick COD."""
+    response = payment_page(request, order_number)
+    if response.status_code == 200:
+        response.status_code = 400
+    return response
 
 
 @require_POST
@@ -1130,7 +1140,7 @@ def payment_verify(request, order_number):
     failure_report = bool(request.POST.get("error_description"))
     if payment is None or not razorpay_enabled() or (not failure_report and not (rp_payment_id and signature)):
         messages.error(request, "We couldn't verify this payment. Please try again.")
-        return redirect(f"/payment/{order.order_number}")
+        return _payment_rejected(request, order.order_number)
 
     expected = hmac.new(settings.RAZORPAY_KEY_SECRET.encode(), f"{rp_order_id}|{rp_payment_id}".encode(),
                         hashlib.sha256).hexdigest()
@@ -1145,7 +1155,9 @@ def payment_verify(request, order_number):
     mark_payment_failed(rp_order_id, rp_payment_id,
                         clean(request.POST.get("error_description"), 255) or "Signature verification failed")
     messages.error(request, "The payment did not go through. You can try again or choose Cash on Delivery.")
-    return redirect(f"/payment/{order.order_number}")
+    if failure_report:
+        return redirect(f"/payment/{order.order_number}")
+    return _payment_rejected(request, order.order_number)
 
 
 @csrf_exempt
