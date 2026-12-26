@@ -1280,16 +1280,8 @@ def _attach_photos(refund, photos):
         setattr(refund, field, f)
 
 
-CANCEL_MIN_WORDS = 50
-
-
-def _word_count(text):
-    """Words that contain at least one letter or digit (so '- - -' or '!!!' don't count)."""
-    return sum(1 for w in (text or "").split() if any(ch.isalnum() for ch in w))
-
-
 def order_cancel(request, order_number):
-    """Cancel page: the customer says why (photos optional).
+    """Cancel page: the customer selects a reason and sends a short cancellation note.
 
     Unpaid orders are cancelled straight away. Paid orders become a cancellation request: the order
     is held and the store reviews it, then approves (cancel + refund under the policy) or declines
@@ -1307,13 +1299,9 @@ def order_cancel(request, order_number):
     review = order.cancel_needs_review
     form, errors = {"reason": "", "details": ""}, {}
     if request.method == "POST":
-        form = {"reason": request.POST.get("reason", ""), "details": clean(request.POST.get("details"), 3000)}
+        form = {"reason": request.POST.get("reason", ""), "details": clean(request.POST.get("details"), 200)}
         if form["reason"] not in Refund.CANCEL_REASONS:
             errors["reason"] = "Please choose a reason."
-        words = _word_count(form["details"])
-        if words < CANCEL_MIN_WORDS:
-            errors["details"] = (f"Please explain your reason in at least {CANCEL_MIN_WORDS} words "
-                                 f"(you've written {words}).")
         photos = _uploaded_photos(request, errors)
         if not errors:
             Order.objects.filter(pk=order.pk).update(cancel_reason=form["reason"], cancel_note=form["details"])
@@ -1334,7 +1322,7 @@ def order_cancel(request, order_number):
             return redirect(f"/orders/{order.order_number}")
         messages.error(request, "Please check the highlighted details.")
     return render(request, "order-cancel.html", {
-        "order": order, "form": form, "errors": errors, "review": review, "min_words": CANCEL_MIN_WORDS,
+        "order": order, "form": form, "errors": errors, "review": review,
         "reasons": [(k, v) for k, v in Refund.REASONS if k in Refund.CANCEL_REASONS],
     })
 

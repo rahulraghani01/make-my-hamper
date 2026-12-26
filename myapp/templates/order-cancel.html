@@ -34,9 +34,11 @@
                     </fieldset>
 
                     <div class="mmh-field">
-                        <label for="c-details">Tell us more <span class="req">*</span></label>
-                        <textarea id="c-details" name="details" rows="6" required data-min-words="{{ min_words }}" aria-describedby="c-details-count" class="form-control{% if errors.details %} is-invalid{% endif %}" maxlength="3000" placeholder="Please explain in at least {{ min_words }} words why you want to cancel - e.g. the occasion date moved, the address was wrong, or you ordered by mistake. The more you tell us, the faster we can review it.">{{ form.details }}</textarea>
-                        <span class="mmh-word-count" id="c-details-count" aria-live="polite">0 / {{ min_words }} words minimum</span>
+                        <label for="cancel-note">Cancel my order</label>
+                        <input type="text" id="cancel-note" name="details" required aria-describedby="cancel-note-count"
+                               class="form-control{% if errors.details %} is-invalid{% endif %}" maxlength="200"
+                               placeholder="e.g. Changed my mind, Ordered by mistake, Wrong item received">
+                        <span id="cancel-note-count" aria-live="polite">0 / 200 chars</span>
                         {% if errors.details %}<span class="mmh-error">{{ errors.details }}</span>{% endif %}
                     </div>
 
@@ -99,16 +101,16 @@
     area.addEventListener('input', count); count();
 })();
 (function () {
-    var input = document.getElementById('r-photos'), box = document.getElementById('photo-previews');
-    input.addEventListener('change', function () {
-        box.innerHTML = '';
-        if (input.files.length > 3) { box.textContent = 'Only the first 3 photos will be sent.'; }
-        Array.prototype.slice.call(input.files, 0, 3).forEach(function (file) {
-            var img = document.createElement('img');
-            img.alt = file.name; img.src = URL.createObjectURL(file);
-            box.appendChild(img);
-        });
-    });
+    // Character counter for the cancel note
+    var input = document.getElementById('cancel-note'), out = document.getElementById('cancel-note-count');
+    var max = 200;
+    var count = function () {
+        var n = input.value.length;
+        out.textContent = n + ' / ' + max + ' chars';
+        out.classList.toggle('is-done', n <= max);
+        input.setCustomValidity(n > max ? 'Please keep it under ' + max + ' characters (' + n + ' so far).' : '');
+    };
+    input.addEventListener('input', count); count();
 })();
 </script>
 {% endblock %}
