@@ -481,6 +481,19 @@
     document.querySelectorAll(".close-search").forEach(function (b) { b.addEventListener("click", closeSearch); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSearch(); });
 
+    // keep the promotional announcement only at the top of the page
+    var header = document.querySelector(".mmh-header");
+    var announcement = document.querySelector(".mmh-announce");
+    if (header && announcement) {
+        var syncAnnouncement = function () {
+            var hidden = window.pageYOffset > 0;
+            header.classList.toggle("mmh-announce-hidden", hidden);
+            announcement.setAttribute("aria-hidden", String(hidden));
+        };
+        window.addEventListener("scroll", syncAnnouncement, { passive: true });
+        syncAnnouncement();
+    }
+
     // back to top
     var toTop = document.getElementById("scroll-top");
     if (toTop) {

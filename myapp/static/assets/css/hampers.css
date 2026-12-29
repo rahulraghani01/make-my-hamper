@@ -76,7 +76,8 @@ img { max-width: 100%; }
 
 /* ---------- top header ---------- */
 .mmh-header { position: sticky; top: 0; z-index: 1030; background: var(--mmh-surface); }
-.mmh-announce { background: var(--mmh-accent); color: #fff; text-align: center; font-size: 12.5px; letter-spacing: .06em; padding: 7px 12px; }
+.mmh-announce { background: var(--mmh-accent); color: #fff; text-align: center; font-size: 12.5px; letter-spacing: .06em; padding: 7px 12px; max-height: 40px; overflow: hidden; opacity: 1; transition: max-height .22s ease, padding .22s ease, opacity .18s ease; }
+.mmh-header.mmh-announce-hidden .mmh-announce { max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0; }
 .mmh-announce a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .mmh-topbar { border-bottom: 1px solid var(--mmh-line); }
 .mmh-topbar-inner { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 76px; gap: 16px; }
