@@ -497,8 +497,35 @@
     // back to top
     var toTop = document.getElementById("scroll-top");
     if (toTop) {
-        var onScroll = function () { toTop.classList.toggle("active", window.pageYOffset > 400); };
+        var floatingTheme = document.getElementById("mmh-floating-theme-toggle");
+        var syncFloatingThemePosition = function () {
+            if (!floatingTheme || !toTop.classList.contains("active")) return;
+            var rect = toTop.getBoundingClientRect();
+            if (window.innerWidth < 500) {
+                floatingTheme.style.bottom = Math.round(window.innerHeight - rect.top + 10) + "px";
+                floatingTheme.style.right = Math.round(window.innerWidth - rect.right) + "px";
+            } else {
+                floatingTheme.style.bottom = Math.round(window.innerHeight - rect.bottom +
+                    (rect.height - floatingTheme.offsetHeight) / 2) + "px";
+                floatingTheme.style.right = Math.round(window.innerWidth - rect.left + 10) + "px";
+            }
+        };
+        var onScroll = function () {
+            var active = window.pageYOffset > 400;
+            toTop.classList.toggle("active", active);
+            if (floatingTheme) {
+                if (active) syncFloatingThemePosition();
+                else {
+                    floatingTheme.style.removeProperty("bottom");
+                    floatingTheme.style.removeProperty("right");
+                }
+            }
+        };
+        toTop.addEventListener("transitionend", function (event) {
+            if (event.propertyName === "bottom") syncFloatingThemePosition();
+        });
         window.addEventListener("scroll", onScroll, { passive: true });
+        window.addEventListener("resize", onScroll);
         onScroll();
         toTop.addEventListener("click", function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); });
     }
@@ -613,6 +640,8 @@
         buttons.forEach(function (b) {
             b.setAttribute("aria-pressed", String(dark));
             b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+            var label = b.querySelector("[data-theme-toggle-label]");
+            if (label) label.textContent = dark ? "Light mode" : "Dark mode";
         });
         if (meta) meta.setAttribute("content", dark ? "#2e252d" : "#ffffff");
     };

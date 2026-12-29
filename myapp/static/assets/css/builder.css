@@ -310,7 +310,8 @@
     body.bh-tray-open::after { content: ""; position: fixed; inset: 0; z-index: 1040; background: rgba(40, 24, 34, .4); }
     body.bh-body .hami:not(.is-open) { bottom: 90px; }
     body.bh-body #scroll-top.active { bottom: 156px; }
-    body.bh-tray-open .hami:not(.is-open), body.bh-tray-open #scroll-top { display: none; }
+    body.bh-tray-open .hami:not(.is-open), body.bh-tray-open #scroll-top,
+    body.bh-tray-open .mmh-floating-theme-toggle { display: none; }
     .bh-hero { padding: 38px 0 80px; }
     .bh-steps { padding: 16px 8px 14px; gap: 4px; }
     .bh-step small { display: none; }

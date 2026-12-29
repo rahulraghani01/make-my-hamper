@@ -85,6 +85,8 @@ class PageTests(StoreTestCase):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, "Make My")
+                self.assertContains(response, 'id="scroll-top"')
+                self.assertContains(response, 'id="mmh-floating-theme-toggle"')
                 self.assertNotContains(response, "mbroider")
                 self.assertNotContains(response, "gifoy", status_code=200)
 
@@ -96,6 +98,20 @@ class PageTests(StoreTestCase):
         occasion_menu = response.context["nav_menus"][2]
         self.assertEqual(len(occasion_menu["children"]), 12)
         self.assertContains(response, 'href="/occasion/raksha-bandhan"')
+        html = response.content.decode()
+        topbar = html[html.index('<div class="mmh-topbar">'):html.index('<nav class="mmh-nav"')]
+        nav = html[html.index('<nav class="mmh-nav"'):html.index('</nav>', html.index('<nav class="mmh-nav"'))]
+        self.assertNotIn('href="/build-hamper"', topbar)
+        self.assertNotIn('href="/track-order"', topbar)
+        self.assertLess(nav.index('href="/shop"'), nav.index('href="/build-hamper"'))
+        self.assertLess(nav.index('href="/contact"'), nav.index('href="/track-order"'))
+        controls = topbar[topbar.index('class="mmh-top-right"'):]
+        self.assertLess(controls.index('href="/signup"'), controls.index('href="/cart"'))
+        self.assertNotIn('mmh-theme-toggle', controls)
+        mobile_nav = html[html.index('id="mmhMobileNav"'):html.index('<!-- search overlay -->')]
+        self.assertIn('class="mmh-theme-row mmh-theme-toggle"', mobile_nav)
+        self.assertIn('id="mmh-floating-theme-toggle"', html)
+        self.assertIn('id="scroll-top"', html)
 
     def test_homepage_sections(self):
         response = self.client.get("/")

@@ -37,7 +37,7 @@
     <link rel="stylesheet" href="/static/assets/css/icons.min.css?v=8">
     <link rel="stylesheet" href="/static/assets/css/style.css?v=2">
     <!-- bump ?v= when hampers.css / hampers.js change so browsers fetch the new files -->
-    <link rel="stylesheet" href="/static/assets/css/hampers.css?v=33">
+    <link rel="stylesheet" href="/static/assets/css/hampers.css?v=45">
     {% if chatbot_enabled %}<link rel="stylesheet" href="/static/assets/css/hami.css?v=3">{% endif %}
 
     {% block extra_head %}{% endblock %}
@@ -69,9 +69,6 @@
                             <i class="far fa-heart"></i>
                             {% if wishlist_count %}<span class="mmh-count">{{ wishlist_count }}</span>{% endif %}
                         </a>
-                        <a href="/track-order" class="mmh-head-link{% if request.path == '/track-order' %} active{% endif %}" aria-label="Track order">
-                            <i class="far fa-truck-fast"></i><span>Track Order</span>
-                        </a>
                     </div>
 
                     <a href="/" class="mmh-logo" aria-label="Make My Hamper home">
@@ -82,16 +79,6 @@
                     </a>
 
                     <div class="mmh-top-right">
-                        <a href="/build-hamper" class="mmh-build-pill{% if request.path == '/build-hamper' %} active{% endif %}">
-                            <i class="far fa-wand-magic-sparkles"></i><span>Build <span class="mmh-build-your">Your </span>Hamper</span>
-                        </a>
-                        <button type="button" class="mmh-icon-btn mmh-theme-toggle" aria-label="Switch to dark mode" title="Dark / light mode">
-                            <svg class="mmh-ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><svg class="mmh-ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-                        </button>
-                        <a href="/cart" class="mmh-icon-btn" aria-label="Shopping cart">
-                            <i class="far fa-bag-shopping"></i>
-                            {% if cart_count %}<span class="mmh-count">{{ cart_count }}</span>{% endif %}
-                        </a>
                         {% if current_user %}
                         <div class="dropdown mmh-account-menu">
                             <button class="mmh-icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="My account">
@@ -112,6 +99,10 @@
                         </div>
                         <a href="/login" class="mmh-icon-btn d-lg-none" aria-label="Sign in"><i class="far fa-user"></i></a>
                         {% endif %}
+                        <a href="/cart" class="mmh-icon-btn" aria-label="Shopping cart">
+                            <i class="far fa-bag-shopping"></i>
+                            {% if cart_count %}<span class="mmh-count">{{ cart_count }}</span>{% endif %}
+                        </a>
                     </div>
                 </div>
             </div>
@@ -131,7 +122,15 @@
                         </div>
                         {% endif %}
                     </li>
+                    {% if menu.url == '/shop' %}
+                    <li class="mmh-nav-item mmh-nav-build{% if request.path == '/build-hamper' %} active{% endif %}">
+                        <a class="mmh-nav-link" href="/build-hamper">Create Your Own</a>
+                    </li>
+                    {% endif %}
                     {% endfor %}
+                    <li class="mmh-nav-item mmh-nav-track{% if request.path == '/track-order' %} active{% endif %}">
+                        <a class="mmh-nav-link" href="/track-order"><i class="far fa-truck-fast" aria-hidden="true"></i> Track Order</a>
+                    </li>
                 </ul>
             </div>
         </nav>
@@ -172,8 +171,12 @@
                 <a href="/signup" class="mmh-btn mmh-btn-sm mmh-btn-outline">Sign Up</a>
                 {% endif %}
             </div>
-            <button type="button" class="mmh-theme-row mmh-theme-toggle" aria-label="Switch to dark mode">
-                <span><svg class="mmh-ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><svg class="mmh-ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>Dark mode</span>
+            <button type="button" class="mmh-theme-row mmh-theme-toggle" aria-label="Switch to dark mode" aria-pressed="false">
+                <span>
+                    <svg class="mmh-ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+                    <svg class="mmh-ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l-1.6-1.6"/></svg>
+                    <span data-theme-toggle-label>Dark mode</span>
+                </span>
                 <span class="mmh-switch" aria-hidden="true"></span>
             </button>
         </div>
@@ -277,6 +280,10 @@
         </div>
     </footer>
 
+    <button type="button" id="mmh-floating-theme-toggle" class="mmh-icon-btn mmh-theme-toggle mmh-floating-theme-toggle"
+            aria-label="Switch to dark mode" title="Dark / light mode">
+        <svg class="mmh-ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg><svg class="mmh-ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l-1.6-1.6"/></svg>
+    </button>
     <a href="#" id="scroll-top" aria-label="Back to top"><i class="far fa-arrow-up"></i></a>
 
     {% if chatbot_enabled %}
@@ -310,7 +317,7 @@
     {% endif %}
 
     <script src="/static/assets/js/bootstrap.bundle.min.js"></script>
-    <script src="/static/assets/js/hampers.js?v=16"></script>
+    <script src="/static/assets/js/hampers.js?v=19"></script>
     {% if chatbot_enabled %}<script src="/static/assets/js/hami.js?v=6" defer></script>{% endif %}
     {% block extra_js %}{% endblock %}
 <form id="mmh-logout-form" method="post" action="/logout" hidden>{% csrf_token %}</form>
