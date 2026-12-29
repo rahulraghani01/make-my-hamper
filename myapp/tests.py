@@ -752,7 +752,7 @@ class OrderEmailTests(StoreTestCase):
         self.assertEqual(len(message.alternatives), 1)
         html, mimetype = message.alternatives[0]
         self.assertEqual(mimetype, "text/html")
-        for text in ["Make My", ">Hamper<", order.order_number, product.name, "Meera Rao",
+        for text in ['alt="Make My Hamper"', order.order_number, product.name, "Meera Rao",
                      f"http://testserver/orders/{order.order_number}", "&lt;script&gt;"]:
             self.assertIn(text, html)
         self.assertNotIn("<script>", html)

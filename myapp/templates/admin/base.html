@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="{% static "admin/css/responsive.css" %}">
     {% if LANGUAGE_BIDI %}<link rel="stylesheet" href="{% static "admin/css/responsive_rtl.css" %}">{% endif %}
 {% endblock %}
-<link rel="stylesheet" href="{% static 'admin-ui/admin.css' %}?v=refunds2">
+<link rel="stylesheet" href="{% static 'admin-ui/admin.css' %}?v=refunds3">
 <script>try{if(localStorage.getItem('mmh-sidebar')==='collapsed')document.documentElement.classList.add('mmh-collapsed-pre')}catch(e){}</script>
 {% block blockbots %}<meta name="robots" content="NONE,NOARCHIVE">{% endblock %}
 </head>
@@ -37,11 +37,8 @@
   {% if shell and not is_popup %}
   <aside class="mmh-sidebar" id="mmh-sidebar" aria-label="Main navigation">
     <a class="mmh-brand" href="{% url 'admin:index' %}">
-      <span class="mmh-brand__mark">
-        {% include 'logo-mark.html' %}
-      </span>
       <span class="mmh-brand__text">
-        <span class="mmh-brand__name">Make My <em>Hamper</em></span>
+        {% include 'brand-logo.html' with class='mmh-brand__logo' inverse=True %}
         <span class="mmh-brand__sub">Admin studio</span>
       </span>
     </a>

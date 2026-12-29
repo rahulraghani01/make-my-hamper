@@ -16,11 +16,8 @@
   .bar button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
   .sheet { width: 210mm; min-height: 297mm; margin: 0 auto 40px; background: #fff; padding: 18mm 16mm; box-shadow: 0 20px 50px -20px rgba(36, 26, 33, .3); border-radius: 4px; }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 22px; border-bottom: 2px solid var(--ink); }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .mark { width: 52px; height: 52px; border-radius: 14px; background: #fff4f7; border: 1px solid #f0e2e8; display: grid; place-items: center; }
-  .mark svg { width: 40px; height: 40px; }
-  .brand strong { display: block; font: 600 22px/1.1 'Playfair Display', serif; color: var(--ink); }
-  .brand strong em { color: var(--primary); }
+  .brand { display: flex; align-items: flex-start; gap: 18px; }
+  .brand-logo { display: block; flex: none; width: 190px; height: auto; }
   .brand small { color: var(--muted); font-size: 12px; }
   .doc { text-align: right; }
   .doc h1 { margin: 0; font-size: 26px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
@@ -64,9 +61,8 @@
 <main class="sheet">
   <header>
     <div class="brand">
-      <span class="mark">{% include 'logo-mark.html' %}</span>
+      {% include 'brand-logo.html' with class='brand-logo' %}
       <div>
-        <strong>Make My <em>Hamper</em></strong>
         <small>{{ store_tagline }}</small>
         {% if store_contact.address %}<small style="display:block">{{ store_contact.address }}</small>{% endif %}
         <small style="display:block">{% if store_contact.email %}{{ store_contact.email }}{% endif %}{% if store_contact.email and store_contact.phone %} · {% endif %}{% if store_contact.phone %}{{ store_contact.phone }}{% endif %}</small>

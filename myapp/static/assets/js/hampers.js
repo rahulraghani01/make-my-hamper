@@ -601,7 +601,7 @@
             b.setAttribute("aria-pressed", String(dark));
             b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
         });
-        if (meta) meta.setAttribute("content", dark ? "#151014" : "#ffffff");
+        if (meta) meta.setAttribute("content", dark ? "#2e252d" : "#ffffff");
     };
     var apply = function (theme, save) {
         root.classList.add("mmh-theme-anim");

@@ -179,13 +179,8 @@ body.mmh-admin {
   transition: transform .25s ease, width .25s ease;
 }
 .mmh-brand { display: flex; align-items: center; gap: 12px; padding: 20px 20px 18px; text-decoration: none !important; }
-.mmh-brand__mark {
-  flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
-  background: #fff4f7; box-shadow: 0 6px 16px -4px rgba(183, 92, 131, .55);
-}
-.mmh-brand__mark svg { width: 34px; height: 34px; }
-.mmh-brand__name { display: block; color: #fff; font: 600 16px/1.15 var(--mmh-serif); letter-spacing: .01em; white-space: nowrap; }
-.mmh-brand__name em { color: #f0a9c6; font-style: italic; }
+.mmh-brand__text { display: block; min-width: 0; }
+.mmh-brand__logo { display: block; width: 170px; max-width: 100%; height: auto; }
 .mmh-brand__sub { display: block; color: var(--mmh-side-muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; margin-top: 3px; }
 
 .mmh-side-search {
@@ -231,9 +226,10 @@ body.mmh-admin {
 /* collapsed sidebar (desktop) */
 .mmh-collapsed .mmh-sidebar { width: 76px; }
 .mmh-collapsed .mmh-brand { padding-left: 19px; }
-.mmh-collapsed .mmh-brand__text, .mmh-collapsed .mmh-nav__title, .mmh-collapsed .mmh-nav__link span,
+.mmh-collapsed .mmh-brand__sub, .mmh-collapsed .mmh-nav__title, .mmh-collapsed .mmh-nav__link span,
 .mmh-collapsed .mmh-nav__add, .mmh-collapsed .mmh-side-search span, .mmh-collapsed .mmh-side-search kbd,
 .mmh-collapsed .mmh-side-foot span, .mmh-collapsed .mmh-side-foot i:last-child { display: none !important; }
+.mmh-collapsed .mmh-brand__logo { width: 38px; }
 .mmh-collapsed .mmh-nav__badge { position: absolute; top: 3px; right: 8px; min-width: 16px; height: 16px; font-size: 9.5px; padding: 0 4px; }
 .mmh-collapsed .mmh-nav__group { margin-top: 8px; border-top: 1px solid var(--mmh-side-line); padding-top: 8px; }
 .mmh-collapsed .mmh-nav a.mmh-nav__link { justify-content: center; padding: 0; }

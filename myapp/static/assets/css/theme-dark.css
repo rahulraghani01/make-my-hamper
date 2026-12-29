@@ -48,13 +48,13 @@ html.mmh-theme-anim, html.mmh-theme-anim *, html.mmh-theme-anim *::before, html.
   --mmh-teal-dark: #e394b4;    /* hover gets lighter in dark mode */
   --mmh-teal-soft: #3b2431;
   --mmh-blush: #2a2238;
-  --mmh-sand: #1d151b;         /* section background */
+  --mmh-sand: #2a2229;         /* section background */
   --mmh-cream: #2a1f28;        /* image / chip backgrounds */
   --mmh-line: #3b2d37;         /* borders */
   --mmh-gold: #e0b354;
   --mmh-lavender: #b9a2e0;
   --mmh-sale: #ef7a74;
-  --mmh-white: #151014;        /* page background */
+  --mmh-white: #2e252d;        /* page background */
   --mmh-surface: #201820;      /* cards, panels, inputs */
   --mmh-deep: #0d090c;         /* footer / dark bands */
   --mmh-accent: #a84a73;       /* rose behind white text (5:1 contrast) */
@@ -89,7 +89,7 @@ html.mmh-theme-anim, html.mmh-theme-anim *, html.mmh-theme-anim *::before, html.
 [data-theme="dark"] .mmh-btn, [data-theme="dark"] .theme-btn { border-color: var(--mmh-accent); }
 [data-theme="dark"] .mmh-btn:hover, [data-theme="dark"] .theme-btn:hover { border-color: var(--mmh-accent-hover); }
 [data-theme="dark"] .mmh-btn-outline { background: transparent; color: var(--mmh-ink); border-color: var(--mmh-muted); }
-[data-theme="dark"] .mmh-btn-outline:hover { background: var(--mmh-ink); border-color: var(--mmh-ink); color: #151014; }
+[data-theme="dark"] .mmh-btn-outline:hover { background: var(--mmh-ink); border-color: var(--mmh-ink); color: #2e252d; }
 [data-theme="dark"] .mmh-btn-light { background: var(--mmh-surface); color: var(--mmh-ink); border-color: var(--mmh-line); }
 
 /* frosted buttons that sit on product photos */
@@ -163,7 +163,6 @@ html.mmh-theme-anim, html.mmh-theme-anim *, html.mmh-theme-anim *::before, html.
 
 /* logo mark in dark mode */
 [data-theme="dark"] .mmh-mark { --mk-basket: #b4567f; --mk-rim: #d27a9e; --mk-handle: #d27a9e; --mk-gift: #9c80cf; --mk-cap: #f4e8ef; --mk-heart: #ff8db5; --mk-spark: #e0b354; }
-[data-theme="dark"] .mmh-logo-words b { color: #e394b4; }
 
 /* 404 page */
 [data-theme="dark"] .mmh-404-hero { background: radial-gradient(900px 420px at 15% 20%, rgba(214, 120, 160, .12) 0%, transparent 60%),

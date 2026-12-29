@@ -13,8 +13,10 @@
 <div class="mmh-auth">
   <section class="mmh-auth__art" aria-hidden="true">
     <span class="mmh-brand">
-      <span class="mmh-brand__mark"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="13" width="22" height="14" rx="2"/><path d="M3.5 9h25v4h-25z"/><path d="M16 9v18"/><path d="M16 9c-1.8-4-7-4.8-7-1.9 0 1.9 3.6 1.9 7 1.9zM16 9c1.8-4 7-4.8 7-1.9 0 1.9-3.6 1.9-7 1.9z"/></svg></span>
-      <span class="mmh-brand__text"><span class="mmh-brand__name">Make My <em>Hamper</em></span><span class="mmh-brand__sub">Admin studio</span></span>
+      <span class="mmh-brand__text">
+        {% include 'brand-logo.html' with class='mmh-brand__logo' inverse=True %}
+        <span class="mmh-brand__sub">Admin studio</span>
+      </span>
     </span>
     <div class="mmh-auth__quote">
       <h2>Every hamper, every order, <em>beautifully</em> in hand.</h2>

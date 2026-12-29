@@ -174,7 +174,7 @@ def send_templated_email(subject, template, context, recipients, request=None, r
     base = site_url(request)
     context = {
         "public_url": settings.PUBLIC_SITE_URL or base,
-        "logo_src": inline_src(static_path="assets/img/hampers/logo-mark.png"),
+        "logo_src": inline_src(static_path="assets/img/hampers/tag-name-only-blush-dark.png"),
         "store_name": settings.STORE_NAME,
         "store_tagline": settings.STORE_TAGLINE,
         "store_contact": settings.STORE_CONTACT,

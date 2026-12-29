@@ -93,11 +93,16 @@ img { max-width: 100%; }
 }
 .mmh-logo { display: inline-flex; flex-direction: column; align-items: center; text-align: center; color: var(--mmh-ink); }
 .mmh-logo:hover { color: var(--mmh-ink); }
-.mmh-logo-mark { display: inline-flex; align-items: center; gap: 10px; }
-.mmh-logo-icon { width: 30px; height: 30px; color: var(--mmh-teal); }
-.mmh-logo-name { font: 600 26px/1 var(--mmh-serif); letter-spacing: .01em; }
-.mmh-logo-name em { font-style: italic; color: var(--mmh-teal); }
+.mmh-logo-mark { display: block; }
+.mmh-logo-image { display: block; width: clamp(145px, 21vw, 225px); max-width: 100%; height: auto; }
+.mmh-logo-image-inverse { display: none; }
+.mmh-footer .mmh-logo-image-light { display: none; }
+.mmh-footer .mmh-logo-image-inverse { display: block; width: 220px; }
 .mmh-logo-tag { margin-top: 4px; font: 400 10.5px/1 var(--mmh-sans); letter-spacing: .28em; text-transform: uppercase; color: var(--mmh-muted); }
+.mmh-logo-image-light { display: block; }
+.mmh-footer .mmh-logo-tag { margin-top: 12px; font-size: 10px; line-height: 1.6; letter-spacing: .16em; max-width: 260px; }
+[data-theme="dark"] .mmh-logo-image-light { display: none; }
+[data-theme="dark"] .mmh-logo-image-inverse { display: block; }
 .mmh-auth { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; font-size: 13px; letter-spacing: .04em; }
 .mmh-auth a { color: var(--mmh-ink); padding: 6px 4px; }
 .mmh-auth a:hover { color: var(--mmh-teal); }
@@ -328,9 +333,7 @@ img { max-width: 100%; }
 .mmh-footer { background: var(--mmh-deep); color: rgba(255, 255, 255, .72); }
 .mmh-footer-main { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr 1.2fr; gap: 36px; padding: 72px 0 48px; }
 .mmh-footer .mmh-logo { align-items: flex-start; text-align: left; color: #fff; }
-.mmh-footer .mmh-logo-icon, .mmh-footer .mmh-logo-name em { color: #f2c9d6; }
 .mmh-footer .mmh-logo-tag { color: rgba(255, 255, 255, .55); letter-spacing: .18em; }
-.mmh-footer .mmh-logo-name { font-size: 26px; white-space: nowrap; }
 .mmh-footer p { color: rgba(255, 255, 255, .68); font-size: 14px; line-height: 1.75; margin: 18px 0 0; }
 .mmh-footer h4 { margin-bottom: 18px; color: #fff; font: 500 12.5px/1 var(--mmh-sans); letter-spacing: .2em; text-transform: uppercase; }
 .mmh-footer ul { margin: 0; padding: 0; }
@@ -720,8 +723,6 @@ body.mmh-no-scroll { overflow: hidden; }
   .mmh-menu-toggle { display: inline-flex; }
   .mmh-auth { display: none; }
   .mmh-topbar-inner { min-height: 64px; }
-  .mmh-logo-name { font-size: 25px; }
-  .mmh-logo-icon { width: 24px; height: 24px; }
   .mmh-logo-tag { display: none; }
   .mmh-section { padding: 60px 0; }
   .mmh-cat-grid { grid-template-columns: repeat(3, 1fr); }
@@ -752,8 +753,6 @@ body.mmh-no-scroll { overflow: hidden; }
   .mmh-announce { font-size: 11.5px; }
   .mmh-top-left .mmh-wish-link { display: none; }
   .mmh-icon-btn { width: 38px; height: 38px; font-size: 17px; }
-  .mmh-logo-name { font-size: 21px; white-space: nowrap; }
-  .mmh-logo-icon { display: none; }
   .mmh-product-grid, .mmh-product-grid.three { grid-template-columns: repeat(2, 1fr); gap: 22px 14px; }
   .mmh-card-actions { display: none; }
   .mmh-card-dots { opacity: 1; bottom: 10px; }
@@ -1324,18 +1323,6 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible {
 }
 [data-theme="dark"] .mmh-seg a[aria-selected="true"] { box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
 
-/* ==========================================================================
-   Logo: hamper basket mark (templates/logo-mark.html) + stacked wordmark
-   ========================================================================== */
-.mmh-logo-mark { gap: 11px; }
-.mmh-logo .mmh-logo-icon { width: 48px; height: 48px; flex: none; color: inherit; overflow: visible; }
-.mmh-logo-words { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; text-align: left; }
-.mmh-logo-words small {
-  margin: 0 0 3px 2px; font: 600 10.5px/1 var(--mmh-sans); letter-spacing: .42em; text-transform: uppercase; color: var(--mmh-ink); opacity: .78;
-}
-.mmh-logo-words b { font: italic 600 32px/1 var(--mmh-serif); letter-spacing: .005em; color: var(--mmh-teal); }
-.mmh-logo-tag { margin-top: 5px; }
-
 /* little life: sparkles twinkle, the heart beats on hover */
 .mmh-mark .mmh-mark-spark { transform-box: fill-box; transform-origin: center; animation: mmh-twinkle 3.2s ease-in-out infinite; }
 .mmh-mark .mmh-mark-spark.s2 { animation-delay: 1.6s; }
@@ -1345,33 +1332,14 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible {
 @keyframes mmh-beat { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.22); } 60% { transform: scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .mmh-mark .mmh-mark-spark, .mmh-logo:hover .mmh-mark-heart { animation: none; } }
 
-/* footer: light-on-plum version */
-.mmh-footer .mmh-logo-mark { gap: 12px; }
-.mmh-footer .mmh-mark { --mk-basket: #b4567f; --mk-rim: #f2c9d6; --mk-handle: #f2c9d6; --mk-gift: #9c80cf; --mk-cap: #f2c9d6; --mk-heart: #ff8db5; --mk-spark: #e0b354; }
-.mmh-footer .mmh-logo-words small { color: #fff; }
-.mmh-footer .mmh-logo-words b { color: #f2c9d6; }
-
 @media (max-width: 1199px) {
-  .mmh-logo .mmh-logo-icon { width: 42px; height: 42px; }
-  .mmh-logo-words b { font-size: 28px; }
+  .mmh-logo-image { width: clamp(145px, 21vw, 205px); }
 }
 @media (max-width: 767px) {
-  .mmh-logo .mmh-logo-icon { display: block; width: 34px; height: 34px; }
-  .mmh-logo-mark { gap: 7px; }
-  .mmh-logo-words small { font-size: 8.5px; letter-spacing: .34em; margin-bottom: 2px; }
-  .mmh-logo-words b { font-size: 23px; }
-  .mmh-footer .mmh-logo .mmh-logo-icon { width: 44px; height: 44px; }
-  .mmh-footer .mmh-logo-words small { font-size: 10px; }
-  .mmh-footer .mmh-logo-words b { font-size: 30px; }
+  .mmh-logo-image { width: 145px; }
+  .mmh-footer .mmh-logo-image-inverse { width: 190px; }
 }
-@media (max-width: 360px) {
-  .mmh-logo .mmh-logo-icon { width: 28px; height: 28px; }
-  .mmh-logo-words b { font-size: 20px; }
-}
-/* header: the basket mark carries the brand, so the long tagline stays in the footer only */
-.mmh-topbar .mmh-logo-tag { display: none; }
 .mmh-topbar-inner { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
-.mmh-footer .mmh-logo-tag { margin-top: 12px; font-size: 10px; line-height: 1.6; letter-spacing: .16em; max-width: 260px; }
 
 /* spam trap field: invisible to people, filled in by bots */
 .mmh-hp { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }

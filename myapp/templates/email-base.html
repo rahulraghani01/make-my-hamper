@@ -35,11 +35,8 @@
                     <!-- header -->
                     <tr>
                         <td align="center" style="padding:6px 0 22px;">
-                            <!-- logo mark: embedded PNG (Gmail and Outlook don't show SVG, and can't reach a dev computer) -->
-                            {% if public_url %}<a href="{{ public_url }}/" style="text-decoration:none;">{% endif %}<img src="{{ logo_src }}" width="64" height="64" alt="" style="display:block;margin:0 auto 10px;width:64px;height:64px;border:0;">{% if public_url %}</a>{% endif %}
-                            {% if public_url %}<a href="{{ public_url }}/" style="text-decoration:none;">{% endif %}
-                            <span style="font-family:'Playfair Display',Georgia,'Times New Roman',serif;font-size:34px;line-height:1;color:#3f2a38;font-weight:600;letter-spacing:.2px;">Make My <em style="color:#9a4a6b;font-weight:500;">Hamper</em></span>
-                            {% if public_url %}</a>{% endif %}
+                            <!-- Embedded PNG logo for Gmail and Outlook -->
+                            {% if public_url %}<a href="{{ public_url }}/" style="text-decoration:none;">{% endif %}<img src="{{ logo_src }}" width="280" alt="Make My Hamper" style="display:block;margin:0 auto 10px;width:280px;max-width:100%;height:auto;border:0;">{% if public_url %}</a>{% endif %}
                             <div style="font-family:'Plus Jakarta Sans','Segoe UI',Roboto,Arial,sans-serif;font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#6e5d67;padding-top:8px;">{{ store_tagline }}</div>
                         </td>
                     </tr>
