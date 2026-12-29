@@ -1336,8 +1336,8 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible {
   .mmh-logo-image { width: clamp(145px, 21vw, 205px); }
 }
 @media (max-width: 767px) {
-  .mmh-logo-image { width: 145px; }
-  .mmh-footer .mmh-logo-image-inverse { width: 190px; }
+  .mmh-logo-image { width: clamp(155px, 45vw, 180px); }
+  .mmh-footer .mmh-logo-image-inverse { width: 205px; }
 }
 .mmh-topbar-inner { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 
